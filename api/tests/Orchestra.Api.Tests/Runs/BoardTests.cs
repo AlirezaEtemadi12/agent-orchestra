@@ -242,6 +242,36 @@ public sealed class BoardTests : IDisposable
         board.Lanes.NeedsYou.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task A_health_pool_group_gets_no_card()
+    {
+        _fixture.AddEvent(EventKinds.PoolAcquired, Data(("pool", "agent")), _fixture.Now.AddMinutes(-5), taskId: "health");
+        _fixture.AddEvent(EventKinds.PoolReleased, Data(("pool", "agent")), _fixture.Now.AddMinutes(-4), taskId: "health", seq: 2);
+
+        var board = await BoardAsync();
+
+        board.Lanes.Running.Should().BeEmpty();
+        board.Lanes.NeedsYou.Should().BeEmpty();
+        board.Lanes.Done.Should().BeEmpty();
+        board.Lanes.Failed.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_new_card_takes_its_plan_from_the_run_created_task()
+    {
+        _fixture.AddEvent(
+            EventKinds.RunCreated,
+            Data(("status", "Planning"), ("task", "Plan 0010: Gridify tables")),
+            _fixture.Now.AddHours(-1),
+            taskId: "0010-gridify-tables",
+            branch: null);
+
+        var card = (await BoardAsync()).Lanes.Running.Should().ContainSingle().Subject;
+
+        card.PlanNumber.Should().Be("0010");
+        card.PlanTitle.Should().Be("Gridify tables");
+    }
+
     private async Task<BoardDto> BoardAsync()
     {
         var (board, error) = await _fixture.Board.HandleAsync(null, CancellationToken.None);

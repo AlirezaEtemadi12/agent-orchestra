@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api/api-error';
 import { useTableQuery } from '@/lib/gridify/use-table-query';
 import { useAppFormatter } from '@/lib/i18n/formatter';
 import { useProjects, useRunsSummary, useRunsTable } from '../queries';
+import { runTitle } from '../run-title';
 import type { RunListItem } from '../types';
 
 type FilterKey = 'project' | 'status' | 'repo';
@@ -87,23 +88,28 @@ export function RunsList({ title }: { title?: string }) {
       id: 'runKey',
       header: t('columns.plan'),
       sortable: true,
-      cell: (run) => (
-        <div className="whitespace-normal">
-          <Link
-            className="font-medium underline-offset-4 hover:underline"
-            href={{
-              pathname: '/runs/view/',
-              query: { project: run.projectId, run: run.runKey },
-            }}
-          >
-            <span data-ltr>{run.runKey}</span>
-          </Link>
-          <p className="text-xs text-muted-foreground">
-            {run.planNumber ? <span data-ltr>{`v${run.planNumber}`}</span> : null}{' '}
-            {run.planTitle ?? run.task ?? ''}
-          </p>
-        </div>
-      ),
+      cell: (run) => {
+        const { title, subtitle } = runTitle(run);
+
+        return (
+          <div className="whitespace-normal">
+            <Link
+              className="font-medium underline-offset-4 hover:underline"
+              href={{
+                pathname: '/runs/view/',
+                query: { project: run.projectId, run: run.runKey },
+              }}
+            >
+              <span data-ltr>{title}</span>
+            </Link>
+            {subtitle ? (
+              <p className="text-xs text-muted-foreground" data-ltr>
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       id: 'repo',

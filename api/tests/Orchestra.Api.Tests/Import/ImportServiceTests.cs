@@ -99,7 +99,7 @@ public sealed class ImportServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task A_missing_runs_path_is_one_error_and_leaves_the_rows_alone()
+    public async Task A_missing_runs_path_is_no_error_and_the_rows_follow_the_files()
     {
         var service = CreateService();
         await service.ImportAllAsync(CancellationToken.None);
@@ -109,13 +109,47 @@ public sealed class ImportServiceTests : IDisposable
 
         var result = await CreateService(missing).ImportAllAsync(CancellationToken.None);
 
+        before.Should().BeGreaterThan(0);
         result.Should().ContainSingle();
-        result[0].ErrorCount.Should().Be(1);
         result[0].RunsBuilt.Should().Be(0);
-        (await _database.Runs.CountAsync()).Should().Be(before);
+
+        // Plan 0015 D6: the rows mirror the files, and the events name none, so none is left.
+        (await _database.Runs.CountAsync()).Should().Be(0);
 
         var log = await _database.ImportLogs.Include(item => item.Errors).OrderByDescending(item => item.StartedAt).FirstAsync();
-        log.Errors.Should().ContainSingle().Which.Message.Should().Contain("runs folder");
+
+        // The fixture names no RootPath, so the library's own error stays; the runs folder is not one.
+        log.Errors.Should().ContainSingle().Which.Message.Should().Be("library root not set");
+    }
+
+    [Fact]
+    public async Task A_project_with_no_runs_folder_still_indexes_its_library()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"orchestra-no-runs-{Guid.NewGuid():n}");
+
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, ".orchestra", "plans", "0001-x"));
+            File.WriteAllText(Path.Combine(root, ".orchestra", "plans", "0001-x", "plan.md"), "# Plan 0001 — X\n");
+
+            var runs = Path.Combine(root, ".orchestra", "runs");
+
+            Directory.Exists(runs).Should().BeFalse();
+
+            var result = await CreateService(runs).ImportAllAsync(CancellationToken.None);
+
+            result.Should().ContainSingle();
+            result[0].ErrorCount.Should().Be(0);
+            result[0].RunsBuilt.Should().Be(0);
+            (await _database.LibraryItems.CountAsync()).Should().Be(1);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
     }
 
     [Fact]

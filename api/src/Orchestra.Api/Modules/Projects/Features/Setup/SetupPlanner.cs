@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
@@ -278,18 +279,44 @@ public sealed class SetupPlanner(
 
         foreach (var repo in repos)
         {
-            // The single-repo shape keys repos and commands by the project's name (plan 0012 §6.3.4).
+            // The single-repo shape keys repos and commands by the project's name (plan 0012 §6.3.4),
+            // with no spaces in it (plan 0015 D7).
             var folder = single ? root : Path.Combine(root, repo);
 
-            detected[single ? request.Name : repo] = VerifyCommandDetector.Detect(folder);
+            detected[single ? RepoKey(request.Name) : repo] = VerifyCommandDetector.Detect(folder);
         }
 
         return detected;
     }
 
-    public static List<string> NormalizeRepos(IReadOnlyList<string>? repos)
+    /// <summary>Plan 0015 D7: a single-repo key has no spaces — plan 0013 D3 reads a repo name in a phase
+    /// heading with <c>[A-Za-z0-9_.-]+</c>. One run of anything else becomes one <c>-</c>.</summary>
+    public static string RepoKey(string name)
     {
-        var list = (repos ?? [])
+        var builder = new StringBuilder(name.Length);
+        var dash = false;
+
+        foreach (var character in name)
+        {
+            if (char.IsAsciiLetterOrDigit(character) || character is '_' or '.' or '-')
+            {
+                builder.Append(character);
+                dash = false;
+            }
+            else if (!dash)
+            {
+                builder.Append('-');
+                dash = true;
+            }
+        }
+
+        var key = builder.ToString().Trim('-');
+
+        return key.Length == 0 ? "repo" : key;
+    }
+
+    public static List<string> NormalizeRepos(IReadOnlyList<string>? repos)
+    {        var list = (repos ?? [])
             .Select(repo => (repo ?? string.Empty).Trim())
             .Where(repo => repo.Length > 0)
             // A project saved before FolderCheck left it out may list .orchestra itself (a repo after D8);

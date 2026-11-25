@@ -34,7 +34,8 @@
   ([ADR 0004](../decisions/0004-persian-and-english.md)) — plan 0001 writes the trimmed rules in
   [`../ui/`](../ui/).
 - **importer** (phase 0) — a hosted service in the API that scans each project's `runs/` folder and
-  `_ledger.md` on start and on demand, and upserts into SQLite. Idempotent: re-importing changes nothing.
+  `_ledger.md` on start, on demand, and a few seconds after an event that moves a run (plan 0015 D11), and
+  upserts into SQLite. Idempotent: re-importing changes nothing.
 - **events** (phase 1) — `POST api/events`, a bearer token that opens only that route, and a
   `RunEvent` table the importer reads but never deletes ([ADR 0006](../decisions/0006-events-are-the-dashboards-own-record.md)).
   The token is configured or made and kept by `ReportTokenStore` in `<data>/report-token`

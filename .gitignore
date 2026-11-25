@@ -25,6 +25,14 @@ appsettings.Local.json
 # Graph output
 graphify-out/
 
+# Agent-specific files: each person uses their own agent (ADR 0005). Orchestra's skill pointers stay.
+CLAUDE.md
+.cursor/
+.cursorrules
+.github/copilot-instructions.md
+.claude/*
+!.claude/skills/
+
 # Orchestrator work products that never enter git. Plan 0013 D1 gives every new plan a folder with its own
 # evidence/ (the template's `.gitignore` already ignores any folder named evidence at any depth).
 .orchestra/evidence/

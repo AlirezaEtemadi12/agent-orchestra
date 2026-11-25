@@ -53,6 +53,9 @@ repo Agent | status Verified | plan v3 | branch plan-0158-…
 ```
 ```
 
+- **Reading it:** the heading takes any run id without spaces (`0010-gridify-tables` as well as
+  `T-AGENT-030`), a `- phase 1 2 3:` line is the phases run together and is read as phase 1, and a `## ` line
+  the parser does not recognise is one error in the Import log.
 - **Three session-table shapes** exist: without `requests` and `cost` (oldest), with `requests`
   only, with both. The stage table exists only in the newest blocks. A missing column is `null`, never 0.
 - Numbers: tokens are `529.9k`, `2.2m` (also `K`/`M` in the code fence) → `long`, rounded; time is

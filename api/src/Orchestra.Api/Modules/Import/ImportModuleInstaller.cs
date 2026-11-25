@@ -10,6 +10,8 @@ public sealed class ImportModuleInstaller : IModuleInstaller
     {
         services.AddScoped<ImportService>();
         services.AddScoped<ImportLogsTableHandler>();
+        services.AddSingleton<ImportQueue>();
         services.AddHostedService<ImportHostedService>();
+        services.AddHostedService<ImportQueueService>();
     }
 }

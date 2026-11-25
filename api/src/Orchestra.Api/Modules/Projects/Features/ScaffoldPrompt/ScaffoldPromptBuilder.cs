@@ -8,6 +8,9 @@ public static class ScaffoldPromptBuilder
 {
     private const string NothingMissing = "Nothing to create: .ai/ and AGENTS.md are already there.";
 
+    private const string ClaudeIgnore =
+        " For .claude/ write two lines, \".claude/*\" and \"!.claude/skills/\": Orchestra's skill pointers stay in git.";
+
     private static readonly string[] InstructionFiles =
     [
         "CLAUDE.md",
@@ -16,6 +19,17 @@ public static class ScaffoldPromptBuilder
         ".cursorrules",
         ".github/copilot-instructions.md",
         "AGENTS.md",
+    ];
+
+    /// <summary>Plan 0015 D3: what the owner's agent should keep out of git — the agent-specific files the
+    /// check found; AGENTS.md is not one of them.</summary>
+    private static readonly string[] AgentFiles =
+    [
+        "CLAUDE.md",
+        ".cursor/",
+        ".cursorrules",
+        ".github/copilot-instructions.md",
+        ".claude/",
     ];
 
     public static string Build(string name, string rootPath, IReadOnlyList<string> repos, FolderCheckDto check)
@@ -27,10 +41,12 @@ public static class ScaffoldPromptBuilder
 
         var hasAi = found.Contains(".ai/");
         var hasAgents = found.Contains("AGENTS.md");
+        var ignore = IgnoreLine(found);
 
         if (hasAi && hasAgents)
         {
-            return NothingMissing;
+            // Plan 0015 D3: a prepared project is still asked to keep agent files out of git.
+            return ignore is null ? NothingMissing : $"{NothingMissing}\n\n{ignore}";
         }
 
         var lines = new List<string>
@@ -46,6 +62,11 @@ public static class ScaffoldPromptBuilder
         {
             lines.Add(string.Empty);
             lines.AddRange(Section1(existing));
+
+            if (ignore is not null)
+            {
+                lines.Add(ignore);
+            }
         }
 
         if (!hasAi)
@@ -79,6 +100,21 @@ public static class ScaffoldPromptBuilder
         lines.Add("4. Commit nothing. Tell me what you created and what you could not verify.");
 
         return string.Join('\n', lines);
+    }
+
+    /// <summary>Plan 0015 D3: one line naming the agent files to ignore, or null when none was found.</summary>
+    private static string? IgnoreLine(IReadOnlySet<string> found)
+    {
+        var names = AgentFiles.Where(found.Contains).ToList();
+
+        if (names.Count == 0)
+        {
+            return null;
+        }
+
+        var line = $"   Then add them to the project's .gitignore: {string.Join(", ", names)}.";
+
+        return names.Contains(".claude/") ? line + ClaudeIgnore : line;
     }
 
     private static string[] Section1(IReadOnlyList<string> existing)

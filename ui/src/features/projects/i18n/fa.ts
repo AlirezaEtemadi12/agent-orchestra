@@ -33,7 +33,11 @@ export const projectsFa = {
     "addRepo": "اسم پوشه‌ی یک ریپو",
     "add": "افزودن",
     "inEachRepo": "در هر ریپو",
-    "advanced": "پیشرفته"
+    "advanced": "پیشرفته",
+    "alsoFound": "این‌ها هم پیدا شد",
+    "alsoFoundNote": "ارکستر به این‌ها نیاز ندارد. prompt راه‌اندازی از عامل شما می‌خواهد قاعده‌هایشان را به AGENTS.md ببرد و آن‌ها را به .gitignore اضافه کند.",
+    "oldLayout": "چیدمان قدیمی",
+    "rootIsRepo": "خود این پوشه ریپو است."
   },
   "table": {
     "check": "بررسی راه‌اندازی"

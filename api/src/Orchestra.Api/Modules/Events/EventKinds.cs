@@ -36,4 +36,12 @@ public static class EventKinds
     };
 
     public static bool IsKnown(string? kind) => kind is not null && All.Contains(kind);
+
+    /// <summary>Plan 0015 D9/D12: a pool slot's events, from `run.ps1 health` too. Never a run by itself.</summary>
+    public static bool IsPool(string? kind) => kind is not null && kind.StartsWith("pool.", StringComparison.Ordinal);
+
+    /// <summary>Plan 0015 D9/D12, as narrowed at implementation: a slot taken or handed back. `run.ps1 health`
+    /// always emits one of these (it takes its slot with `-NoWait`, so it never sends `pool.waiting`), while a run
+    /// that is only queued sends `pool.waiting` and keeps its card.</summary>
+    public static bool IsPoolSlot(string? kind) => kind is PoolAcquired or PoolReleased;
 }

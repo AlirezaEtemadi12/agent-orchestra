@@ -7,7 +7,7 @@ public sealed class FolderCheckTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"orchestra-check-{Guid.NewGuid():n}");
 
     [Fact]
-    public void Each_known_item_is_found_or_missing()
+    public void Each_required_item_is_found_or_missing_and_an_agent_file_is_listed_when_found()
     {
         Directory.CreateDirectory(_root);
         File.WriteAllText(Path.Combine(_root, "CLAUDE.md"), "x");
@@ -17,10 +17,54 @@ public sealed class FolderCheckTests : IDisposable
 
         check.Exists.Should().BeTrue();
         check.IsAbsolute.Should().BeTrue();
-        check.Items.Select(item => item.Name).Should().Equal(
-            ["AGENTS.md", "CLAUDE.md", ".claude/", ".cursor/", ".cursorrules", ".github/copilot-instructions.md", ".ai/", ".orchestra/", "orchestrator/"]);
+        // Plan 0015 D1: the three Orchestra needs, then what an agent wrote for itself.
+        check.Items.Select(item => item.Name).Should().Equal("AGENTS.md", ".ai/", ".orchestra/", "CLAUDE.md");
+        check.Items.Where(item => item.Required).Select(item => item.Name)
+            .Should().Equal("AGENTS.md", ".ai/", ".orchestra/");
+        check.Items.Single(item => item.Name == "CLAUDE.md").Required.Should().BeFalse();
         check.Items.Single(item => item.Name == "CLAUDE.md").Found.Should().BeTrue();
         check.Items.Single(item => item.Name == "AGENTS.md").Found.Should().BeFalse();
+    }
+
+    [Fact]
+    public void An_empty_folder_lists_the_three_required_items_and_nothing_else()
+    {
+        Directory.CreateDirectory(_root);
+
+        var check = FolderCheck.Run(_root);
+
+        check.Items.Should().HaveCount(3);
+        check.Items.Should().OnlyContain(item => item.Required && !item.Found);
+        check.Items.Select(item => item.Name).Should().Equal("AGENTS.md", ".ai/", ".orchestra/");
+    }
+
+    [Fact]
+    public void An_agent_folder_and_the_old_layout_are_optional_and_found()
+    {
+        Directory.CreateDirectory(_root);
+        Directory.CreateDirectory(Path.Combine(_root, ".cursor"));
+        Directory.CreateDirectory(Path.Combine(_root, "orchestrator"));
+
+        var check = FolderCheck.Run(_root);
+
+        check.Items.Select(item => item.Name).Should().Equal(
+            "AGENTS.md", ".ai/", ".orchestra/", ".cursor/", "orchestrator/");
+        check.Items.Where(item => !item.Required).Should().OnlyContain(item => item.Found);
+    }
+
+    [Fact]
+    public void A_folder_with_no_agent_files_has_no_optional_item()
+    {
+        Directory.CreateDirectory(_root);
+        Directory.CreateDirectory(Path.Combine(_root, ".ai"));
+        Directory.CreateDirectory(Path.Combine(_root, ".orchestra"));
+        File.WriteAllText(Path.Combine(_root, "AGENTS.md"), "x");
+
+        var check = FolderCheck.Run(_root);
+
+        check.Items.Should().HaveCount(3);
+        check.Items.Should().OnlyContain(item => item.Required);
+        check.Items.Should().OnlyContain(item => item.Found);
     }
 
     [Fact]
@@ -69,7 +113,8 @@ public sealed class FolderCheckTests : IDisposable
 
         relative.Exists.Should().BeFalse();
         relative.IsAbsolute.Should().BeFalse();
-        relative.Items.Should().HaveCount(9);
+        relative.Items.Should().HaveCount(3);
+        relative.Items.Should().OnlyContain(item => item.Required && !item.Found);
     }
 
     [Fact]

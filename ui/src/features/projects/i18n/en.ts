@@ -33,7 +33,11 @@ export const projectsEn = {
     "addRepo": "Add a repo folder name",
     "add": "Add",
     "inEachRepo": "in each repo",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "alsoFound": "Also found",
+    "alsoFoundNote": "Orchestra does not need these. The setup prompt asks your agent to move their rules into AGENTS.md and add them to .gitignore.",
+    "oldLayout": "old layout",
+    "rootIsRepo": "The folder itself is the repo."
   },
   "table": {
     "check": "Check setup"

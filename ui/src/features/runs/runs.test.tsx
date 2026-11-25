@@ -120,6 +120,35 @@ describe('RunsList', () => {
     expect(screen.queryByRole('option', { name: 'RowRepo' })).toBeNull();
   });
 
+  it('titles a run like its board card and keeps the run key under it', async () => {
+    projects.data = [{ id: 'demo', name: 'Demo' }];
+    vi.mocked(runsApi.summary).mockResolvedValue(summary());
+    vi.mocked(runsApi.table).mockResolvedValue({
+      count: 1,
+      data: [run({ planNumber: '0010', planTitle: 'Every growing table' })],
+    });
+
+    withProviders(<RunsList />);
+
+    expect(await screen.findByText('0010 · Every growing table')).toBeInTheDocument();
+    expect(screen.getByText('T-DEMO-001.1')).toBeInTheDocument();
+    expect(screen.queryByText('v0010')).toBeNull();
+  });
+
+  it('titles a run with no plan number by its run key', async () => {
+    projects.data = [{ id: 'demo', name: 'Demo' }];
+    vi.mocked(runsApi.summary).mockResolvedValue(summary());
+    vi.mocked(runsApi.table).mockResolvedValue({
+      count: 1,
+      data: [run({ planNumber: null, planTitle: null, task: 'Task' })],
+    });
+
+    withProviders(<RunsList />);
+
+    expect(await screen.findByText('T-DEMO-001.1')).toBeInTheDocument();
+    expect(screen.getByText('Task')).toBeInTheDocument();
+  });
+
   it('shows one error state when either query fails', async () => {
     projects.data = [{ id: 'demo', name: 'Demo' }];
     vi.mocked(runsApi.summary).mockResolvedValue(summary());

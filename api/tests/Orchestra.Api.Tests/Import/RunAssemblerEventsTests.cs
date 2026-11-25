@@ -279,6 +279,90 @@ public sealed class RunAssemblerEventsTests : IDisposable
         runs.Should().ContainSingle().Which.PlanNumber.Should().BeNull();
     }
 
+    [Fact]
+    public void A_waiting_only_pool_group_is_a_run()
+    {
+        var runs = RunAssembler.Build(
+            "demo",
+            [],
+            [],
+            [],
+            [Event(EventKinds.PoolWaiting, new() { ["pool"] = "agent", ["heldBy"] = "T-OTHER" }, taskId: "T-QUEUED")],
+            Clock);
+
+        runs.Should().ContainSingle().Which.TaskId.Should().Be("T-QUEUED");
+    }
+
+    [Fact]
+    public void A_health_pool_group_is_not_a_run()
+    {
+        var runs = RunAssembler.Build(
+            "demo",
+            [],
+            [],
+            [],
+            [
+                Event(EventKinds.PoolAcquired, new() { ["pool"] = "agent" }, taskId: "health"),
+                Event(EventKinds.PoolReleased, new() { ["pool"] = "agent" }, At.AddSeconds(5), taskId: "health", seq: 2),
+            ],
+            Clock);
+
+        runs.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_pool_group_that_matches_a_task_file_stays_a_run()
+    {
+        var task = new TaskSnapshot
+        {
+            File = "health/task.json",
+            TaskId = "health",
+            Status = "Planning",
+            CreatedAt = At.AddHours(-1),
+        };
+
+        var runs = RunAssembler.Build(
+            "demo",
+            [],
+            [task],
+            [],
+            [Event(EventKinds.PoolAcquired, new() { ["pool"] = "agent" }, taskId: "health")],
+            Clock);
+
+        runs.Should().ContainSingle().Which.Source.Should().Be(RunSource.Live);
+    }
+
+    [Fact]
+    public void An_event_earlier_than_the_task_file_moves_the_start()
+    {
+        var task = new TaskSnapshot
+        {
+            File = "T-EV-005/task.json",
+            TaskId = "T-EV-005",
+            Status = "Implementing",
+            Branch = "plan-0203-event-first",
+            CreatedAt = At,
+            UpdatedAt = At.AddHours(1),
+        };
+
+        var runs = RunAssembler.Build(
+            "demo",
+            [],
+            [task],
+            [],
+            [
+                Event(
+                    EventKinds.Status,
+                    new() { ["to"] = "Reviewing" },
+                    At.AddHours(-2),
+                    taskId: "T-EV-005",
+                    branch: "plan-0203-event-first"),
+            ],
+            Clock);
+
+        runs.Should().ContainSingle().Which.CreatedAt.Should().Be(At.AddHours(-2));
+    }
+
     private static RunEventEntity Event(
         string kind,
         Dictionary<string, object?> data,

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Orchestra.Api.Common;
 using Orchestra.Api.Common.Errors;
 using Orchestra.Api.Data;
 using Orchestra.Api.Modules.Runs.Entities;
@@ -94,7 +95,7 @@ public sealed class CostSummaryHandler(OrchestraDbContext database)
 
                 return new CostRowDto(
                     group.Key,
-                    Cost(runs.Sum(run => run.CostMicros)),
+                    Cost(Money.SumMicros(runs.Select(run => run.CostMicros))),
                     runs.Count,
                     runs.Sum(run => (long)run.Sessions.Count),
                     runs.Sum(run => run.Sessions.Sum(session => (long?)session.Calls) ?? 0),
@@ -113,7 +114,7 @@ public sealed class CostSummaryHandler(OrchestraDbContext database)
             .OrderBy(group => group.Key, StringComparer.Ordinal)
             .Select(group => new CostRowDto(
                 group.Key,
-                Cost(group.Sum(session => session.CostMicros)),
+                Cost(Money.SumMicros(group.Select(session => session.CostMicros))),
                 group.Select(session => session.RunId).Distinct().LongCount(),
                 group.LongCount(),
                 group.Sum(session => (long?)session.Calls) ?? 0,

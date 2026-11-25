@@ -69,14 +69,17 @@ describe('the projects table', () => {
 });
 
 describe('the folder check result', () => {
-  it('marks each item found or missing', () => {
-    const check: FolderCheck = {
+  const required = [
+    { name: 'AGENTS.md', kind: 'file' as const, found: true, required: true },
+    { name: '.ai/', kind: 'folder' as const, found: true, required: true },
+    { name: '.orchestra/', kind: 'folder' as const, found: true, required: true },
+  ];
+
+  function check(overrides: Partial<FolderCheck> = {}): FolderCheck {
+    return {
       exists: true,
       isAbsolute: true,
-      items: [
-        { name: 'CLAUDE.md', kind: 'file', found: true },
-        { name: '.ai/', kind: 'folder', found: false },
-      ],
+      items: required,
       repos: ['api'],
       suggestedRunsPath: '/shop/.orchestra/runs',
       repoKnowledge: [],
@@ -84,14 +87,57 @@ describe('the folder check result', () => {
       suggestedName: 'shop',
       isReady: false,
       visible: true,
+      ...overrides,
     };
+  }
 
-    withProviders(<CheckResult check={check} />);
+  it('marks each required item found or missing and names the repos', () => {
+    withProviders(
+      <CheckResult
+        check={check({
+          items: [
+            { ...required[0], found: false },
+            required[1],
+            required[2],
+          ],
+        })}
+      />,
+    );
 
-    expect(screen.getByText('CLAUDE.md')).toBeInTheDocument();
-    expect(screen.getByText('found')).toBeInTheDocument();
+    expect(screen.getByText('AGENTS.md')).toBeInTheDocument();
     expect(screen.getByText('missing')).toBeInTheDocument();
     expect(screen.getByText('api')).toBeInTheDocument();
+    expect(screen.queryByText('Also found')).toBeNull();
+  });
+
+  it('names an agent file it found under also found, never as missing', () => {
+    withProviders(
+      <CheckResult
+        check={check({
+          items: [
+            ...required,
+            { name: '.cursor/', kind: 'folder', found: true, required: false },
+            { name: '.claude/', kind: 'folder', found: false, required: false },
+            { name: 'orchestrator/', kind: 'folder', found: true, required: false },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Also found')).toBeInTheDocument();
+    expect(screen.getByText('.cursor/')).toBeInTheDocument();
+    expect(screen.getByText('old layout')).toBeInTheDocument();
+    expect(screen.getByText(/Orchestra does not need these/)).toBeInTheDocument();
+    // An optional item exists only when the folder has it.
+    expect(screen.queryByText('.claude/')).toBeNull();
+    expect(screen.queryByText('missing')).toBeNull();
+    expect(screen.getAllByText('found')).toHaveLength(5);
+  });
+
+  it('says the folder itself is the repo instead of a bare dot', () => {
+    withProviders(<CheckResult check={check({ repos: ['.'] })} />);
+
+    expect(screen.getByText('The folder itself is the repo.')).toBeInTheDocument();
   });
 });
 

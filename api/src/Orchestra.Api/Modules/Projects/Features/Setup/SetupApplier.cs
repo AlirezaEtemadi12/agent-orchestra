@@ -363,7 +363,7 @@ public sealed class SetupApplier(
 
         foreach (var repo in repos)
         {
-            repoObject[single ? request.Name : repo] = single ? "." : repo;
+            repoObject[single ? SetupPlanner.RepoKey(request.Name) : repo] = single ? "." : repo;
         }
 
         var commands = new JsonObject();

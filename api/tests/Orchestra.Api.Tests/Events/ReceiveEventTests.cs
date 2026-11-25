@@ -82,8 +82,7 @@ public sealed class ReceiveEventTests : IDisposable
 
     [Fact]
     public async Task A_duplicate_id_is_stored_once_and_accepted_again()
-    {
-        var id = Guid.NewGuid();
+    {        var id = Guid.NewGuid();
 
         var first = await _fixture.Handler.HandleAsync(Envelope(EventKinds.History, id), CancellationToken.None);
         var second = await _fixture.Handler.HandleAsync(Envelope(EventKinds.History, id), CancellationToken.None);
@@ -91,6 +90,65 @@ public sealed class ReceiveEventTests : IDisposable
         first.Should().BeNull();
         second.Should().BeNull();
         (await _fixture.Database.RunEvents.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_status_event_asks_for_its_project()
+    {
+        var error = await _fixture.Handler.HandleAsync(Envelope(EventKinds.Status, Guid.NewGuid()), CancellationToken.None);
+
+        error.Should().BeNull();
+        (await TakeAsync()).Should().Equal(EventsFixture.Project);
+    }
+
+    [Fact]
+    public async Task A_progress_or_pool_event_asks_for_nothing()
+    {
+        await _fixture.Handler.HandleAsync(Envelope(EventKinds.Progress, Guid.NewGuid()), CancellationToken.None);
+        await _fixture.Handler.HandleAsync(
+            Envelope(EventKinds.PoolAcquired, Guid.NewGuid(), data: "{\"pool\":\"agent\"}"),
+            CancellationToken.None);
+
+        (await TakeAsync()).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_duplicate_event_asks_for_nothing()
+    {
+        var id = Guid.NewGuid();
+
+        await _fixture.Handler.HandleAsync(Envelope(EventKinds.History, id), CancellationToken.None);
+        (await TakeAsync()).Should().Equal(EventsFixture.Project);
+
+        await _fixture.Handler.HandleAsync(Envelope(EventKinds.History, id), CancellationToken.None);
+
+        (await TakeAsync()).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_refused_event_asks_for_nothing()
+    {
+        await _fixture.Handler.HandleAsync(Envelope("stage.exploded", Guid.NewGuid()), CancellationToken.None);
+        await _fixture.Handler.HandleAsync(
+            Envelope(EventKinds.Status, Guid.NewGuid(), project: "no-such-project"),
+            CancellationToken.None);
+
+        (await TakeAsync()).Should().BeNull();
+    }
+
+    /// <summary>The queue's answer, or null when nothing was asked for.</summary>
+    private async Task<IReadOnlyList<string>?> TakeAsync()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+
+        try
+        {
+            return await _fixture.Queue.TakeAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     private static EventEnvelope Envelope(

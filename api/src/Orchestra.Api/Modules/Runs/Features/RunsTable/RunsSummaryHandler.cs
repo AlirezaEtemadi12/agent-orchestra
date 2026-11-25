@@ -12,7 +12,7 @@ public sealed record RunsSummaryDto(
     int Runs,
     int Sessions,
     long Calls,
-    decimal CostUsd,
+    decimal? CostUsd,
     IReadOnlyList<string> Statuses,
     IReadOnlyList<string> Repos);
 
@@ -48,7 +48,11 @@ public sealed class RunsSummaryHandler(OrchestraDbContext database, ProjectRegis
         var sessions = await filtered.SelectMany(run => run.Sessions).CountAsync(cancellationToken);
         var calls = await filtered.SelectMany(run => run.Sessions)
             .SumAsync(session => (long?)session.Calls, cancellationToken) ?? 0;
-        var costMicros = await filtered.SumAsync(run => (long?)run.CostMicros, cancellationToken) ?? 0;
+        // Plan 0015 D13: a set with no known cost stays unknown. EF's Sum answers 0 for that set, so the
+        // count decides whether the answer is a number at all.
+        var priced = await filtered.CountAsync(run => run.CostMicros != null, cancellationToken);
+        var known = await filtered.SumAsync(run => run.CostMicros ?? 0, cancellationToken);
+        var costMicros = priced == 0 ? (long?)null : known;
 
         // The dropdowns never empty themselves: they see the project's values, not the filtered ones.
         var statuses = (await source.Select(run => run.Status).Distinct().ToListAsync(cancellationToken))
@@ -58,6 +62,6 @@ public sealed class RunsSummaryHandler(OrchestraDbContext database, ProjectRegis
             .OrderBy(repo => repo, StringComparer.Ordinal)
             .ToList();
 
-        return (new RunsSummaryDto(runs, sessions, calls, costMicros / 1_000_000m, statuses, repos), null);
+        return (new RunsSummaryDto(runs, sessions, calls, costMicros is null ? null : costMicros.Value / 1_000_000m, statuses, repos), null);
     }
 }

@@ -41,6 +41,17 @@ public static partial class LedgerParser
                 continue;
             }
 
+            // Plan 0015 D18: a `## ` line that is not a block heading ends the current block and is one
+            // error, never silently read into whatever block was open.
+            if (line.StartsWith("## ", StringComparison.Ordinal))
+            {
+                Finish(block, failure, failureLine, result);
+                result.Errors.Add(new LedgerError(file, line, index + 1, "Unrecognised ledger heading."));
+                block = null;
+                failure = null;
+                continue;
+            }
+
             if (block is null || line.Length == 0)
             {
                 continue;
@@ -65,7 +76,9 @@ public static partial class LedgerParser
                 block.Repo = repo.Groups[1].Value;
                 block.Status = repo.Groups[2].Value;
                 block.PlanVersion = int.Parse(repo.Groups[3].Value, CultureInfo.InvariantCulture);
-                block.Branch = repo.Groups[4].Value;
+
+                // Plan 0015 D14: the engine writes `branch -` for a run that never had one.
+                block.Branch = repo.Groups[4].Value == "-" ? null : repo.Groups[4].Value;
                 continue;
             }
 
@@ -99,7 +112,9 @@ public static partial class LedgerParser
                 block.Stages.Add(new StageRow
                 {
                     Stage = StageKind.Implement,
-                    Phase = int.Parse(phase.Groups[1].Value, CultureInfo.InvariantCulture),
+                    // Plan 0015 D18: `- phase 1 2 3:` is the phases run together; the first number names
+                    // the row.
+                    Phase = int.Parse(phase.Groups[1].Value.Split(' ')[0], CultureInfo.InvariantCulture),
                     Verdict = phase.Groups[2].Value,
                     Adapter = adapter,
                     Model = model,
@@ -348,16 +363,20 @@ public static partial class LedgerParser
         return text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
     }
 
-    [GeneratedRegex(@"^## (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) - ([A-Z]+-[A-Z0-9]+-\d+) - (verify|close)\s*$", RegexOptions.CultureInvariant)]
+    /// <summary>Plan 0015 D18: any run id without spaces — a plan folder id (`0010-gridify-tables`) as
+    /// well as `T-AGENT-015`.</summary>
+    [GeneratedRegex(@"^## (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) - (\S+) - (verify|close)\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex Header();
 
-    [GeneratedRegex(@"^repo (\S+) \| status (\S+) \| plan v(\d+) \| branch (\S+)$", RegexOptions.CultureInvariant)]
+    /// <summary>Plan 0015 D18: a repo name with spaces, as a single repo's key can have.</summary>
+    [GeneratedRegex(@"^repo (.+?) \| status (\S+) \| plan v(\d+) \| branch (\S+)$", RegexOptions.CultureInvariant)]
     private static partial Regex RepoLine();
 
     [GeneratedRegex(@"^- (review|read-back): (\w+) \(blocker (\d+), should (\d+), nit (\d+)\) by (\S+) \(round (\d+)\)$", RegexOptions.CultureInvariant)]
     private static partial Regex ReviewLine();
 
-    [GeneratedRegex(@"^- phase (\d+): (\w+) by (\S+) \| changed (\d+) \| not in plan (\d+) \| violations (\d+)$", RegexOptions.CultureInvariant)]
+    /// <summary>Plan 0015 D18: `- phase 1 2 3:` is the phases run together.</summary>
+    [GeneratedRegex(@"^- phase (\d+(?: \d+)*): (\w+) by (\S+) \| changed (\d+) \| not in plan (\d+) \| violations (\d+)$", RegexOptions.CultureInvariant)]
     private static partial Regex PhaseLine();
 
     [GeneratedRegex(@"^- verify: (\w+) \(gates (green|red)(?:: ([^,]+))?, model said (\w+)\) by (\S+)$", RegexOptions.CultureInvariant)]

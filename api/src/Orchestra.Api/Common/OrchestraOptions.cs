@@ -19,6 +19,10 @@ public sealed class OrchestraOptions
 
     public bool ImportOnStart { get; init; } = true;
 
+    /// <summary>Plan 0015 D11: an event that moves a run imports its project once this many quiet seconds
+    /// have passed. <c>0</c> turns it off.</summary>
+    public int ImportAfterEventSeconds { get; init; } = 3;
+
     /// <summary>The bearer token <c>POST api/events</c> accepts, and nothing else (plan 0004 D1). When it
     /// is unset the dashboard makes and keeps one (plan 0009 D6): the reporter is always on.</summary>
     public string? ReportToken { get; init; }

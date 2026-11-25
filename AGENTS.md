@@ -4,7 +4,8 @@
 > exactly one doc under `.ai/` or `.orchestra/`, and this file only links to it. If the two ever
 > disagree, the linked doc wins — fix this one.
 >
-> Format: the vendor-neutral [agents.md](https://agents.md) convention. **Never create a `CLAUDE.md`.**
+> Format: the vendor-neutral [agents.md](https://agents.md) convention. **Never create a `CLAUDE.md`** or any
+> other agent-specific file ([ADR 0005](.ai/decisions/0005-ai-is-knowledge-orchestra-is-work.md)).
 
 | | |
 |---|---|

@@ -131,4 +131,76 @@ public sealed class LedgerParserTests
         fromLf.Blocks[2].TotalCostMicros.Should().Be(170_000);
         fromLf.Errors.Should().BeEmpty();
     }
+
+    [Fact]
+    public void A_plan_folder_id_a_spaced_repo_and_a_phase_list_are_read()
+    {
+        var text = string.Join('\n', [
+            "## 2026-11-25 14:53 - 0010-gridify-tables - verify",
+            string.Empty,
+            "repo Project Orchestra | status Verified | plan v4 | branch alireza/gridify-tables",
+            string.Empty,
+            "- review: PASS (blocker 0, should 0, nit 3) by opencode:opencode-go/deepseek-v4.1-flash (round 4)",
+            "- phase 1 2 3: PASS by opencode:opencode-go/deepseek-v4.1-flash | changed 46 | not in plan 0 | violations 0",
+            string.Empty,
+            "| session | first role | model | calls | requests | input | output | reasoning | cache read | cost |",
+            "|---|---|---|---|---|---|---|---|---|---|",
+            "| ses_1 | plan-reviewer | opencode-go/deepseek-v4.1-flash | 2 | 52 | 1.5m | 15.6k | 110.9k | 5.4m | $0.326 |",
+            "| **total** | | | 2 | 52 | 1.5m | 15.6k | 110.9k | 5.4m | $0.326 |",
+            string.Empty,
+        ]);
+
+        var parsed = LedgerParser.Parse(text, "_ledger.md");
+
+        parsed.Errors.Should().BeEmpty();
+
+        var block = parsed.Blocks.Should().ContainSingle().Subject;
+
+        block.TaskId.Should().Be("0010-gridify-tables");
+        block.Repo.Should().Be("Project Orchestra");
+        block.Status.Should().Be("Verified");
+        block.PlanVersion.Should().Be(4);
+        block.Branch.Should().Be("alireza/gridify-tables");
+        block.Stages.Should().Contain(row => row.Stage == StageKind.Implement && row.Phase == 1);
+        block.Stages.Should().NotContain(row => row.Phase == 3);
+        block.Sessions.Should().ContainSingle();
+        block.TotalCostMicros.Should().Be(326_000);
+    }
+
+    [Fact]
+    public void An_unrecognised_heading_is_one_error_and_ends_the_block()
+    {
+        var text = string.Join('\n', [
+            "## 2026-11-25 14:53 - 0010-a - verify",
+            string.Empty,
+            "repo Agent | status Verified | plan v1 | branch x",
+            string.Empty,
+            "## Notes",
+            string.Empty,
+            "- review: PASS (blocker 0, should 0, nit 0) by a:b (round 1)",
+        ]);
+
+        var parsed = LedgerParser.Parse(text, "_ledger.md");
+
+        parsed.Blocks.Should().ContainSingle();
+        parsed.Blocks[0].Stages.Should().BeEmpty();
+
+        var error = parsed.Errors.Should().ContainSingle().Subject;
+
+        error.Heading.Should().Be("## Notes");
+        error.Line.Should().Be(5);
+        error.Message.Should().Be("Unrecognised ledger heading.");
+    }
+
+    [Fact]
+    public void A_dash_branch_is_no_branch()
+    {
+        var text = string.Join('\n', [
+            "## 2026-11-25 14:53 - T-AGENT-015 - close",
+            string.Empty,
+            "repo Agent | status Verified | plan v2 | branch -",
+        ]);
+
+        LedgerParser.Parse(text, "_ledger.md").Blocks.Should().ContainSingle().Which.Branch.Should().BeNull();
+    }
 }

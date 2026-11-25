@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Orchestra.Api.Common;
 using Orchestra.Api.Data;
 
 namespace Orchestra.Api.Modules.Projects.Features.ListProjects;
@@ -61,7 +62,7 @@ public sealed class ListProjectsHandler(OrchestraDbContext database, ProjectRegi
                 runs.Sum(run => (long)run.Sessions.Count),
                 runs.Sum(run => run.Sessions.Sum(session => (long?)session.Calls) ?? 0),
                 runs.Sum(run => run.Sessions.Sum(session => (long?)session.Requests) ?? 0),
-                Cost(runs.Sum(run => run.CostMicros)),
+                Cost(Money.SumMicros(runs.Select(run => run.CostMicros))),
                 lastLog is null ? null : new LastImportDto(lastLog.FinishedAt, lastLog.ErrorCount),
                 Origin(registry.OriginOf(id)),
                 stored?.RootPath ?? configured?.ResolveRootPath(),
