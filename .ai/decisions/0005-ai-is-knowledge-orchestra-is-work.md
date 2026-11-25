@@ -4,6 +4,8 @@
 **Amended:** 2026-11-24 — writing into a project is allowed through setup ([0009](0009-local-app-sets-projects-up.md))
 **Amended:** 2026-11-25 — a plan is a folder, so its preview and evidence sit inside it, and `.orchestra/skills/`
 is added ([0010](0010-plan-is-a-folder.md))
+**Amended:** 2026-11-25 — agent-specific files are not committed, and the setup prompt names them for the
+project's `.gitignore` (plan 0015)
 **Date:** 2026-11-19
 **Decided by:** Alireza (the split, the folder name, the agent-written scaffold), in the plan 0001 preview
 
@@ -27,6 +29,11 @@ The dashboard may run in Docker or on a server, where project folders are mounte
   shared profile), `roles/` and `runs/`. A plan is a folder, `plans/NNNN-<topic>/`, so its `preview.html`
   and its git-ignored `evidence/` live inside it; the root `previews/` and `evidence/` folders hold only
   what plans written before [0010](0010-plan-is-a-folder.md) left there. `runs/` is git-ignored.
+- **Agent-specific files are not committed.** What an AI agent writes for itself — `.cursor/`, `.cursorrules`,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, `.claude/` — stays out of git: each person works with the
+  agent they choose, and `AGENTS.md` with `.ai/` are the only agent instructions in git. One exception:
+  `.claude/skills/`, the three-line pointers setup writes to the skills in `.orchestra/skills/`, so a clone
+  finds them.
 - **Files are the source of truth.** The dashboard's database only indexes them (and keeps its own
   logs); it can be dropped and rebuilt. A file the owner deletes disappears from the dashboard.
 - **The dashboard never writes into a project folder**, except through setup

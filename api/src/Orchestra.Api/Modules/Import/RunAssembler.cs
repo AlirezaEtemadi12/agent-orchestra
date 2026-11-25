@@ -208,7 +208,8 @@ public static class RunAssembler
             var created = task.CreatedAt ?? target.CreatedAt;
             var updated = task.UpdatedAt ?? target.UpdatedAt;
 
-            target.CreatedAt = target.CreatedAt == default ? created : target.CreatedAt;
+            // Plan 0015 D15: a run starts at the earliest time any source gives.
+            target.CreatedAt = Earlier(target.CreatedAt, created);
             target.UpdatedAt = updated ?? target.UpdatedAt;
 
             var (number, title) = PlanName.From(task.Task, task.Branch, target.TaskId);
@@ -246,6 +247,9 @@ public static class RunAssembler
             else
             {
                 target.Source = RunSource.Both;
+
+                // Plan 0015 D15: the archive may know an earlier start than the ledger's first block.
+                target.CreatedAt = Earlier(target.CreatedAt, archive.Task.CreatedAt);
             }
 
             target.SourceRef = archive.File;
@@ -299,6 +303,14 @@ public static class RunAssembler
                     || string.IsNullOrEmpty(candidate.Branch)
                     || string.Equals(candidate.Branch, branch, StringComparison.Ordinal)));
 
+            // Plan 0015 D12: `run.ps1 health` takes pool slots under the id `health`. Those events are not
+            // a run unless a file already made one, so no `health.1` row appears. As narrowed at
+            // implementation, only a slot taken or handed back counts; a `pool.waiting` alone stays a run.
+            if (run is null && group.All(item => EventKinds.IsPool(item.Kind)) && group.Any(item => EventKinds.IsPoolSlot(item.Kind)))
+            {
+                continue;
+            }
+
             if (run is null)
             {
                 run = NewRun(projectId, group.Key.TaskId, RunSource.Events);
@@ -323,7 +335,8 @@ public static class RunAssembler
         var data = EventData.Read(item.DataJson);
         var previous = run.UpdatedAt;
 
-        run.CreatedAt = run.CreatedAt == default ? item.At : run.CreatedAt;
+        // Plan 0015 D15: an event can be earlier than the file that created the run.
+        run.CreatedAt = Earlier(run.CreatedAt, item.At);
 
         if (previous is null || item.At >= previous)
         {
@@ -512,5 +525,16 @@ public static class RunAssembler
     private static DateTime Reinterpret(DateTime local)
     {
         return DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+    }
+
+    /// <summary>Plan 0015 D15: the earlier of what the run already has and what a source says.</summary>
+    private static DateTime Earlier(DateTime current, DateTime? source)
+    {
+        if (source is null || source.Value == default)
+        {
+            return current;
+        }
+
+        return current == default || source.Value < current ? source.Value : current;
     }
 }

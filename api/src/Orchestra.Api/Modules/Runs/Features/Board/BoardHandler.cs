@@ -95,6 +95,17 @@ public sealed class BoardHandler(
         var instances = Instances(events);
         MatchRuns(instances, runs, projectId, taskId);
 
+        // Plan 0015 D9: `run.ps1 health` takes pool slots under the id `health`; those events are not a
+        // run and get no card that would sit in Running for a day. As narrowed at implementation, only a
+        // slot taken or handed back counts: a `pool.waiting` alone is a queued run and keeps its card.
+        var poolOnly = events.All(item => EventKinds.IsPool(item.Kind));
+        var tookSlot = events.Any(item => EventKinds.IsPoolSlot(item.Kind));
+
+        if (poolOnly && tookSlot && instances.All(instance => instance.Run is null))
+        {
+            return [];
+        }
+
         return [.. instances.Select(instance => ToCard(projectId, taskId, instance, now))];
     }
 
@@ -261,7 +272,15 @@ public sealed class BoardHandler(
         var startedAt = run is not null && run.CreatedAt != default ? run.CreatedAt : first.At;
         var elapsed = (long)Math.Max(0, (last.At - startedAt).TotalSeconds);
 
-        var (number, title) = PlanName.From(run?.Task, instance.Branch, taskId);
+        // Plan 0015 D10: before the next import there is no run row — the plan's task text arrives with
+        // `run.created`, so the card is named like the board card it will become, not after the slug.
+        var taskFromEvent = events
+            .Where(item => item.Kind == EventKinds.RunCreated)
+            .Select(item => EventData.Read(item.DataJson).Text("task"))
+            .LastOrDefault(text => !string.IsNullOrWhiteSpace(text));
+
+        var task = string.IsNullOrWhiteSpace(run?.Task) ? taskFromEvent : run?.Task;
+        var (number, title) = PlanName.From(task, instance.Branch, taskId);
 
         // Plan 0013 §6.3.1: gate 2 and gate 2.5 read "In review" on the card. The engine keeps `Planning`
         // for the whole review (its own state machine depends on that), so the label comes from the hop the

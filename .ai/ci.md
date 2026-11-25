@@ -48,6 +48,30 @@ that passed only on that rerun (timing under load). It prints a total and the wa
 | after plan 0004 phase D — the reporter in the engine (2026-11-21) | 124 per config, 248 across `number` and `slug`; ~18 min per config |
 | after plan 0005 phase A+B — engine move, both filing styles (2026-11-20) | 121 per config, 242 across `number` and `slug`; ~18 min per config |
 
+## Baseline after plan 0015 phase 3 — the rule and this repo (2026-11-25)
+
+| Side | Tests |
+|---|---|
+| `api` | 393 (not touched in phase 3) |
+| `ui` | 110 (not touched in phase 3) |
+| `engine` (offline suite, Windows only — its own section above) | 146 (not touched) |
+
+## Baseline after plan 0015 phase 2 — the UI fixes found by adding Orchestra (2026-11-25)
+
+| Side | Tests |
+|---|---|
+| `api` | 393 (not touched in phase 2) |
+| `ui` | 110 |
+| `engine` (offline suite, Windows only — its own section above) | 146 (not touched) |
+
+## Baseline after plan 0015 phase 1 — the API fixes found by adding Orchestra (2026-11-25)
+
+| Side | Tests |
+|---|---|
+| `api` | 393 |
+| `ui` | 106 (not touched in phase 1) |
+| `engine` (offline suite, Windows only — its own section above) | 146 (not touched) |
+
 ## Baseline after plan 0010 phase D — the rule (2026-11-25)
 
 | Side | Tests |

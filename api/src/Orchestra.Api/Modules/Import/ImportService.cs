@@ -90,22 +90,29 @@ public sealed class ImportService
 
         var runsPath = project.RunsPath;
 
-        if (string.IsNullOrWhiteSpace(runsPath) || !Directory.Exists(runsPath))
+        // Plan 0015 D6: a project that has never had a run is not broken. Only an empty path is a bad
+        // config; a folder that is not there yet reads as no files, and the library still imports.
+        if (string.IsNullOrWhiteSpace(runsPath))
         {
             errors.Add((runsPath, null, "The runs folder does not exist."));
 
             return await SaveLogAsync(project, startedAt, 0, 0, 0, 0, errors, cancellationToken);
         }
 
+        var hasRuns = Directory.Exists(runsPath);
         var clock = SourceClock.From(_options.Value.SourceTimeZone);
 
         var ledgerText = string.Empty;
-        var ledgerFile = Path.Combine(runsPath, "_ledger.md");
 
-        if (File.Exists(ledgerFile))
+        if (hasRuns)
         {
-            ledgerText = ReadText(ledgerFile);
-            filesRead++;
+            var ledgerFile = Path.Combine(runsPath, "_ledger.md");
+
+            if (File.Exists(ledgerFile))
+            {
+                ledgerText = ReadText(ledgerFile);
+                filesRead++;
+            }
         }
 
         var ledger = LedgerParser.Parse(ledgerText, "_ledger.md");
@@ -117,7 +124,11 @@ public sealed class ImportService
 
         var tasks = new List<TaskSnapshot>();
 
-        foreach (var taskFile in Directory.EnumerateFiles(runsPath, "task.json", SearchOption.AllDirectories))
+        var taskFiles = hasRuns
+            ? Directory.EnumerateFiles(runsPath, "task.json", SearchOption.AllDirectories)
+            : Enumerable.Empty<string>();
+
+        foreach (var taskFile in taskFiles)
         {
             var relative = Relative(runsPath, taskFile);
             var result = TaskJsonReader.Read(ReadText(taskFile), relative, clock);
@@ -150,7 +161,7 @@ public sealed class ImportService
         var archives = new List<ArchiveSnapshot>();
         var archiveFolder = Path.Combine(runsPath, "_archive");
 
-        if (Directory.Exists(archiveFolder))
+        if (hasRuns && Directory.Exists(archiveFolder))
         {
             foreach (var archiveFile in Directory.EnumerateFiles(archiveFolder, "*.json", SearchOption.TopDirectoryOnly))
             {

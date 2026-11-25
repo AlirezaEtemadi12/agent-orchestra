@@ -222,6 +222,23 @@ public sealed class SetupApplierTests : IDisposable
         Directory.Exists(Path.Combine(space, ".orchestra", ".git")).Should().BeTrue();
     }
 
+    [Fact]
+    public async Task A_name_with_a_space_keys_the_repo_and_its_commands_without_one()
+    {
+        var root = _bed.Repo("spaced");
+
+        var (_, error, _) = await Apply(_bed.Request(root, "My App", "myapp"));
+
+        error.Should().BeNull();
+
+        var config = Config(root);
+
+        // Plan 0015 D7: the display name keeps its space; the key does not.
+        config["description"]!["title"]!.GetValue<string>().Should().Be("My App");
+        config["repos"]!.AsObject().Select(pair => pair.Key).Should().Equal("My-App");
+        config["verifyCommands"]!.AsObject().Select(pair => pair.Key).Should().Equal("My-App");
+    }
+
     public void Dispose()
     {
         _database.Dispose();

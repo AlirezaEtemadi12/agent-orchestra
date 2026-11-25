@@ -61,6 +61,40 @@ public sealed class ScaffoldPromptBuilderTests
             .Should().EndWith("\n4. Commit nothing. Tell me what you created and what you could not verify.");
     }
 
+    [Fact]
+    public void Two_agent_files_are_named_for_the_gitignore_with_the_claude_exception()
+    {
+        var text = ScaffoldPromptBuilder.Build("MyShop", "/shop", [], Check(".cursor/", ".claude/"));
+
+        text.Should().Contain("Then add them to the project's .gitignore: .cursor/, .claude/.");
+        text.Should().Contain("For .claude/ write two lines, \".claude/*\" and \"!.claude/skills/\"");
+    }
+
+    [Fact]
+    public void One_agent_file_is_named_without_the_claude_sentence()
+    {
+        var text = ScaffoldPromptBuilder.Build("MyShop", "/shop", [], Check("CLAUDE.md"));
+
+        text.Should().Contain("Then add them to the project's .gitignore: CLAUDE.md.");
+        text.Should().NotContain("!.claude/skills/");
+    }
+
+    [Fact]
+    public void A_folder_with_no_agent_file_is_asked_for_nothing()
+    {
+        ScaffoldPromptBuilder.Build("MyShop", "/shop", [], Check(".orchestra/"))
+            .Should().NotContain(".gitignore");
+    }
+
+    [Fact]
+    public void A_prepared_project_is_still_asked_to_keep_agent_files_out_of_git()
+    {
+        var text = ScaffoldPromptBuilder.Build("MyShop", "/shop", ["."], Check(".ai/", "AGENTS.md", ".claude/"));
+
+        text.Should().StartWith("Nothing to create: .ai/ and AGENTS.md are already there.\n\n");
+        text.Should().Contain("Then add them to the project's .gitignore: .claude/.");
+    }
+
     private static FolderCheckDto Check(params string[] found)
     {
         var items = new[]

@@ -165,4 +165,29 @@ public sealed class RunsTableTests : IDisposable
         summary.Statuses.Should().Equal("Running", "Verified");
         summary.Repos.Should().Equal("Ui", "Web");
     }
+
+    [Fact]
+    public async Task A_summary_over_runs_with_no_cost_keeps_the_cost_unknown()
+    {
+        _database.Runs.Add(new RunEntity
+        {
+            Id = Guid.NewGuid(),
+            ProjectId = "demo",
+            RunKey = "T-NEW-001.1",
+            TaskId = "T-NEW-001",
+            Status = "Running",
+            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            CostMicros = null,
+        });
+
+        await _database.SaveChangesAsync();
+
+        var (summary, error) = await new RunsSummaryHandler(_database, _registry)
+            .HandleAsync("demo", new GridifyQuery { Filter = "taskId=T-NEW-001" }, CancellationToken.None);
+
+        error.Should().BeNull();
+        summary!.Runs.Should().Be(1);
+        summary.CostUsd.Should().BeNull();
+    }
 }

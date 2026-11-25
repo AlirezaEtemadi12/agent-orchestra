@@ -4,6 +4,8 @@ export type FolderCheckItem = {
   found: boolean;
   /** Plan 0009 D7: found in every detected repo, not at the root. */
   inEachRepo?: boolean;
+  /** Plan 0015 D1: what Orchestra needs, always listed; the rest only when found. */
+  required: boolean;
 };
 
 export type RepoKnowledge = {

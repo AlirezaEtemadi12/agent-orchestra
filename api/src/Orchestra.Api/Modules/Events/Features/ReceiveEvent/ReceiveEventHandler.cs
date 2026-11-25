@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Orchestra.Api.Common.Errors;
 using Orchestra.Api.Data;
+using Orchestra.Api.Modules.Import;
 using Orchestra.Api.Modules.Projects;
 
 namespace Orchestra.Api.Modules.Events.Features.ReceiveEvent;
@@ -11,9 +12,21 @@ namespace Orchestra.Api.Modules.Events.Features.ReceiveEvent;
 public sealed class ReceiveEventHandler(
     OrchestraDbContext database,
     ProjectRegistry registry,
-    TimeProvider clock)
+    TimeProvider clock,
+    ImportQueue imports)
 {
     public const int MaxBodyBytes = 64 * 1024;
+
+    /// <summary>Plan 0015 D11: the kinds that move a run, so the dashboard re-reads its project. Progress
+    /// and pool events arrive too often to be worth one.</summary>
+    private static readonly HashSet<string> MovingKinds = new(StringComparer.Ordinal)
+    {
+        EventKinds.RunCreated,
+        EventKinds.Status,
+        EventKinds.History,
+        EventKinds.LedgerWritten,
+        EventKinds.RunClosed,
+    };
 
     public async Task<Error?> HandleAsync(EventEnvelope? envelope, CancellationToken cancellationToken)
     {
@@ -57,6 +70,8 @@ public sealed class ReceiveEventHandler(
             ReceivedAt = clock.GetUtcNow().UtcDateTime,
         });
 
+        var stored = true;
+
         try
         {
             await database.SaveChangesAsync(cancellationToken);
@@ -64,8 +79,14 @@ public sealed class ReceiveEventHandler(
         catch (DbUpdateException)
         {
             // Another request stored the same id between the check and the write: the event exists once,
-            // which is what the engine asked for.
+            // which is what the engine asked for. Nothing new, so no import.
             database.ChangeTracker.Clear();
+            stored = false;
+        }
+
+        if (stored && MovingKinds.Contains(envelope.Kind!))
+        {
+            imports.Request(envelope.Project);
         }
 
         return null;

@@ -2,7 +2,9 @@ using Orchestra.Api.Common.Hosting;
 
 namespace Orchestra.Api.Modules.Projects.Features.CheckFolder;
 
-public sealed record FolderCheckItemDto(string Name, string Kind, bool Found, bool InEachRepo = false);
+/// <summary>Plan 0015 D1: <c>Required</c> is the items Orchestra needs, always listed; the rest appear
+/// only when found.</summary>
+public sealed record FolderCheckItemDto(string Name, string Kind, bool Found, bool InEachRepo = false, bool Required = false);
 
 public sealed record RepoKnowledgeDto(string Repo, bool Found);
 
@@ -25,16 +27,23 @@ public static class FolderCheck
 {
     private const int ReposMax = 20;
 
-    private static readonly (string Name, string Kind)[] KnownItems =
+    /// <summary>Plan 0015 D1: what Orchestra needs, so these always carry found/missing.</summary>
+    private static readonly (string Name, string Kind)[] RequiredItems =
     [
         ("AGENTS.md", "file"),
+        (".ai/", "folder"),
+        (".orchestra/", "folder"),
+    ];
+
+    /// <summary>Plan 0015 D1: what an agent writes for itself. Needs nothing from the owner, so a row
+    /// appears only when the thing is there.</summary>
+    private static readonly (string Name, string Kind)[] OptionalItems =
+    [
         ("CLAUDE.md", "file"),
         (".claude/", "folder"),
         (".cursor/", "folder"),
         (".cursorrules", "file"),
         (".github/copilot-instructions.md", "file"),
-        (".ai/", "folder"),
-        (".orchestra/", "folder"),
         ("orchestrator/", "folder"),
     ];
 
@@ -77,7 +86,7 @@ public static class FolderCheck
             return new FolderCheckDto(
                 Exists: false,
                 IsAbsolute: isAbsolute,
-                Items: [.. KnownItems.Select(item => new FolderCheckItemDto(item.Name, item.Kind, Found: false))],
+                Items: NotThere(),
                 Repos: [],
                 SuggestedRunsPath: Path.Combine(full, ".orchestra", "runs"),
                 RepoKnowledge: [],
@@ -101,22 +110,32 @@ public static class FolderCheck
         var eachRepoAgents = repos.Count > 0
             && repos.All(repo => File.Exists(Path.Combine(full, repo == "." ? "AGENTS.md" : Path.Combine(repo, "AGENTS.md"))));
 
-        var items = KnownItems
+        var items = RequiredItems
             .Select(item => item.Name switch
             {
                 ".ai/" => new FolderCheckItemDto(
                     item.Name,
                     item.Kind,
                     rootKnowledge || eachRepoKnowledge,
-                    InEachRepo: !rootKnowledge && eachRepoKnowledge),
+                    InEachRepo: !rootKnowledge && eachRepoKnowledge,
+                    Required: true),
                 "AGENTS.md" => new FolderCheckItemDto(
                     item.Name,
                     item.Kind,
                     rootAgents || eachRepoAgents,
-                    InEachRepo: !rootAgents && eachRepoAgents),
-                _ => new FolderCheckItemDto(item.Name, item.Kind, Exists(full, item.Name, item.Kind)),
+                    InEachRepo: !rootAgents && eachRepoAgents,
+                    Required: true),
+                _ => new FolderCheckItemDto(item.Name, item.Kind, Exists(full, item.Name, item.Kind), Required: true),
             })
             .ToList();
+
+        foreach (var item in OptionalItems)
+        {
+            if (Exists(full, item.Name, item.Kind))
+            {
+                items.Add(new FolderCheckItemDto(item.Name, item.Kind, Found: true));
+            }
+        }
 
         var orchestratorRuns = Path.Combine(full, "orchestrator", "runs");
         var suggested = Directory.Exists(orchestratorRuns)
@@ -141,7 +160,7 @@ public static class FolderCheck
         return new FolderCheckDto(
             Exists: false,
             IsAbsolute: isAbsolute,
-            Items: [.. KnownItems.Select(item => new FolderCheckItemDto(item.Name, item.Kind, Found: false))],
+            Items: NotThere(),
             Repos: [],
             SuggestedRunsPath: string.Empty,
             RepoKnowledge: [],
@@ -149,6 +168,12 @@ public static class FolderCheck
             SuggestedName: suggestedName,
             IsReady: false,
             Visible: false);
+    }
+
+    /// <summary>Plan 0015 D1: a folder that is not there asks only for what Orchestra needs.</summary>
+    private static List<FolderCheckItemDto> NotThere()
+    {
+        return [.. RequiredItems.Select(item => new FolderCheckItemDto(item.Name, item.Kind, Found: false, Required: true))];
     }
 
     private static string SuggestedName(string typed)

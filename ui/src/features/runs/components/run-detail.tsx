@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import { useRun } from '../queries';
+import { runTitle } from '../run-title';
 import type { StageResult } from '../types';
 
 type RunsTranslator = ReturnType<typeof useTranslations<'runs'>>;
@@ -86,6 +87,7 @@ export function RunDetail() {
   }
 
   const detail = run.data;
+  const title = runTitle(detail);
 
   return (
     <div className="space-y-6">
@@ -94,10 +96,9 @@ export function RunDetail() {
           {common('actions.back')}
         </Button>
         <PageHeader
-          title={detail.runKey}
-          description={[detail.projectName, detail.planNumber ? `v${detail.planNumber}` : null, detail.planTitle ?? detail.task]
-            .filter(Boolean)
-            .join(' · ')}
+          title={title.title}
+          subtitle={title.subtitle ? <span data-ltr>{title.subtitle}</span> : undefined}
+          description={detail.projectName}
           actions={
             <div className="flex items-center gap-2">
               {detail.plan ? (

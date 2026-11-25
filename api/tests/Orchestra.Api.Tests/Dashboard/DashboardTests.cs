@@ -10,6 +10,7 @@ using Orchestra.Api.Data;
 using Orchestra.Api.Modules.Import;
 using Orchestra.Api.Modules.Projects;
 using Orchestra.Api.Modules.Projects.Features.ListProjects;
+using Orchestra.Api.Modules.Runs.Entities;
 using Orchestra.Api.Modules.Runs.Features.GetRun;
 using Orchestra.Api.Modules.Runs.Features.RunsTable;
 using Orchestra.Api.Modules.Usage.Features.CostSummary;
@@ -89,6 +90,75 @@ public sealed class DashboardTests : IDisposable
         project.OpenRunCount.Should().BeGreaterThan(0);
         project.CostUsd.Should().NotBeNull();
         project.LastImport.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task An_unknown_cost_stays_null_for_a_project_and_for_a_model()
+    {
+        _database.Projects.Add(new ProjectEntity { Id = "fresh", Name = "Fresh", RunsPath = "fresh/runs" });
+        _database.Runs.Add(new RunEntity
+        {
+            Id = Guid.NewGuid(),
+            ProjectId = "fresh",
+            RunKey = "T-NEW-001.1",
+            TaskId = "T-NEW-001",
+            Status = "Running",
+            CreatedAt = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+            CostMicros = null,
+            Sessions =
+            [
+                new SessionUsageEntity
+                {
+                    Id = Guid.NewGuid(),
+                    SessionId = "session-unpriced",
+                    Calls = 1,
+                    Requests = 1,
+                    CostMicros = null,
+                },
+            ],
+        });
+
+        await _database.SaveChangesAsync();
+
+        var (byProject, projectError) = await new CostSummaryHandler(_database)
+            .HandleAsync(null, null, null, "project", null, CancellationToken.None);
+
+        projectError.Should().BeNull();
+
+        var projects = byProject!;
+
+        projects.Single(row => row.Key == "fresh").CostUsd.Should().BeNull();
+        projects.Single(row => row.Key == "demo").CostUsd.Should().NotBeNull();
+        var (byModel, modelError) = await new CostSummaryHandler(_database)
+            .HandleAsync("fresh", null, null, "model", null, CancellationToken.None);
+
+        modelError.Should().BeNull();
+        byModel!.Should().ContainSingle().Which.CostUsd.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_project_list_keeps_an_unknown_cost_null()
+    {
+        _database.Projects.Add(new ProjectEntity { Id = "fresh", Name = "Fresh", RunsPath = "fresh/runs" });
+        _database.Runs.Add(new RunEntity
+        {
+            Id = Guid.NewGuid(),
+            ProjectId = "fresh",
+            RunKey = "T-NEW-001.1",
+            TaskId = "T-NEW-001",
+            Status = "Running",
+            CreatedAt = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+            CostMicros = null,
+        });
+
+        await _database.SaveChangesAsync();
+
+        var rows = await new ListProjectsHandler(_database, _registry).HandleAsync(CancellationToken.None);
+
+        rows.Single(row => row.Id == "fresh").CostUsd.Should().BeNull();
+        rows.Single(row => row.Id == "demo").CostUsd.Should().NotBeNull();
     }
 
     [Fact]

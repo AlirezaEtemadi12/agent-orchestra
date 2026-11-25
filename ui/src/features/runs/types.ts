@@ -113,7 +113,8 @@ export type RunsSummary = {
   runs: number;
   sessions: number;
   calls: number;
-  costUsd: number;
+  /** Plan 0015 D13: null when no run in the set has a known cost. */
+  costUsd: number | null;
   statuses: string[];
   repos: string[];
 };

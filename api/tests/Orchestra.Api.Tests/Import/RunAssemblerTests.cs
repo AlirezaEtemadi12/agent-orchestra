@@ -124,4 +124,72 @@ public sealed class RunAssemblerTests
             "T-DEMO-003.1",
             "T-DEMO-009.1");
     }
+
+    [Fact]
+    public void A_closed_block_without_a_branch_merges_with_its_archive()
+    {
+        var blocks = LedgerParser.Parse(Block("T-DEMO-030", "close", "2026-11-20 09:30", "-"), "_ledger.md").Blocks;
+        var at = Clock.ToUtc(new DateTime(2026, 11, 20, 9, 30, 0, DateTimeKind.Unspecified));
+        var archive = Archive("T-DEMO-030", null, createdAt: at.AddHours(-6), archivedAt: at.AddHours(1));
+
+        var run = RunAssembler.Build("demo", blocks, [], [archive], [], Clock).Should().ContainSingle().Subject;
+
+        run.Source.Should().Be(RunSource.Both);
+        run.ClosedAt.Should().NotBeNull();
+        run.TaskId.Should().Be("T-DEMO-030");
+    }
+
+    [Fact]
+    public void A_run_starts_at_the_earliest_time_its_sources_give()
+    {
+        var blocks = LedgerParser.Parse(Block("T-DEMO-031", "close", "2026-11-20 09:30", "plan-0110"), "_ledger.md").Blocks;
+        var at = Clock.ToUtc(new DateTime(2026, 11, 20, 9, 30, 0, DateTimeKind.Unspecified));
+        var archive = Archive("T-DEMO-031", "plan-0110", createdAt: at.AddHours(-6), archivedAt: at.AddHours(1));
+
+        var run = RunAssembler.Build("demo", blocks, [], [archive], [], Clock).Should().ContainSingle().Subject;
+
+        run.CreatedAt.Should().Be(at.AddHours(-6));
+    }
+
+    [Fact]
+    public void A_later_source_does_not_move_the_start()
+    {
+        var blocks = LedgerParser.Parse(Block("T-DEMO-032", "close", "2026-11-20 09:30", "plan-0111"), "_ledger.md").Blocks;
+        var at = Clock.ToUtc(new DateTime(2026, 11, 20, 9, 30, 0, DateTimeKind.Unspecified));
+        var archive = Archive("T-DEMO-032", "plan-0111", createdAt: at.AddHours(3), archivedAt: at.AddHours(4));
+
+        var run = RunAssembler.Build("demo", blocks, [], [archive], [], Clock).Should().ContainSingle().Subject;
+
+        run.CreatedAt.Should().Be(at);
+    }
+
+    private static string Block(string taskId, string kind, string localTime, string branch)
+    {
+        return string.Join('\n', [
+            $"## {localTime} - {taskId} - {kind}",
+            string.Empty,
+            $"repo Agent | status Verified | plan v1 | branch {branch}",
+            string.Empty,
+        ]);
+    }
+
+    private static ArchiveSnapshot Archive(string taskId, string? branch, DateTime createdAt, DateTime archivedAt)
+    {
+        return new ArchiveSnapshot
+        {
+            File = $"_archive/{taskId}.json",
+            TaskId = taskId,
+            Schema = 2,
+            ArchivedAt = archivedAt,
+            Task = new TaskSnapshot
+            {
+                File = $"_archive/{taskId}/task.json",
+                TaskId = taskId,
+                Branch = branch,
+                Status = "Verified",
+                CreatedAt = createdAt,
+                UpdatedAt = archivedAt,
+            },
+        };
+    }
 }
