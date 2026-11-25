@@ -7,7 +7,7 @@
     },
     "planFiling": "number",
     "repos": {
-        "Project Orchestra": "."
+        "Project-Orchestra": "."
     },
     "plansDir": ".orchestra/plans",
     "workflow": {
@@ -20,7 +20,7 @@
         "planTemplate": ".orchestra/plans/TEMPLATE.md"
     },
     "verifyCommands": {
-        "Project Orchestra": [
+        "Project-Orchestra": [
             "cd api; dotnet build Orchestra.slnx -warnaserror; exit $LASTEXITCODE",
             "cd api; dotnet test Orchestra.slnx; exit $LASTEXITCODE",
             "npm --prefix ui run typecheck",

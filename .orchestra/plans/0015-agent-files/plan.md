@@ -1,11 +1,11 @@
 # Plan 0015 — Agent files stay out of git; setup, board, import and cost fixes found by adding Orchestra
 
-**Status:** Running
-**Created:** 2026-11-25 · **Updated:** 2026-11-25 · **Done:** —
+**Status:** Done 2026-11-26 — run 0015-agent-files, merged as bae368c (not pushed)
+**Created:** 2026-11-25 · **Updated:** 2026-11-26 · **Done:** 2026-11-26
 **Preview:** none — the owner decided the plan in the chat. The two screens whose look changes are the New project check (optional rows move into an "Also found" group, and one sentence replaces ".") and the Runs list and run page (the plan title becomes the title, the run key a muted line under it)
 **Run:** `0015-agent-files`
 **Planned by:** Claude Opus 5.5, 2026-11-25. **Executor:** another agent, ideally a cheaper model.
-**Plan review:** <the reviewing model, or the owner> — a different model family than the planner's.
+**Plan review:** v1 reviewed on 2026-11-25 by opencode / DeepSeek V4.1 (a different family): 3 blockers, 6 should, 4 nits. v2 applied them (0/2/3); v3 answered the second round (PASS, 1 nit); v4 answers the read-back's 1 should and 1 nit (PASS 0/0/0). Read-back v3 and v4 on opencode / GLM 5.3 (a different family): 1 should and 1 nit, then PASS. One decision changed during implementation, with the owner: D9/D12 narrowed (only a pool-only group that took or released a slot is health).
 **Decided by:** Alireza, 2026-11-25, in the chat. Every choice below is already decided — **decide nothing new.** If
 reality contradicts this plan, STOP and ask.
 **Branch:** `alireza/agent-files` — the implementer creates it.

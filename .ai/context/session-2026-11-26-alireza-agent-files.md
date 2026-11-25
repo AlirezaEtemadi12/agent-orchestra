@@ -2,11 +2,16 @@
 
 ## Repository state
 
-- Branch `alireza/agent-files`, made by the orchestrator from `main` @ `6eedb0d` (plan 0010 merged as `4694ec9`).
-- The whole plan is **one uncommitted tree**, as plan 0015 §0 asks: the owner commits and merges.
+- Closed on 2026-11-26: branch `alireza/agent-files` (from `main` @ `6eedb0d`), commit `add9332` (54 files),
+  merged into `main` with `--no-ff` as `bae368c`, branch deleted, run `0015-agent-files` closed and archived
+  (`runs/_archive/0015-agent-files.202611260021.json`). The plan's header says `Done` and the plans README
+  row was updated in the same closing commit.
+- The one line the plan deferred to after the close — the repo key `Project Orchestra` →
+  `Project-Orchestra` in `.orchestra/orchestrator.json` (`repos` and `verifyCommands`) — is done and
+  committed with the `Done` mark, so `main` is clean.
 - Run `0015-agent-files`: plan v4 approved, review PASS (0/0/0, deepseek-v4.1-flash), read-back PASS
   (0/0/0, glm-5.3-flash), phases 1–3 PASS, `verify` PASS after one red `dotnet test` round (below).
-  Usage in `.orchestra/runs/_ledger.md`; about $0.87 for the run.
+  Usage in `.orchestra/runs/_ledger.md`; $0.868 and 1:50 for the run.
 - Plan 0015 was reviewed four times before approval: v1 → 3 blockers / 6 should / 4 nits, v2 → 2 should /
   3 nits, v3 → PASS 1 nit, v4 (after read-back) → PASS 0/0/0. The plan file's D9/D12 carry the one
   decision the owner made mid-implementation.
@@ -86,13 +91,10 @@
 
 ## Open
 
-- Owner checks, then commit, merge and delete the branch — one action per message; the orchestrator does
-  none of them.
-- After `run.ps1 close`: rename the repo key `Project Orchestra` → `Project-Orchestra` in
-  `.orchestra/orchestrator.json` (`repos` and `verifyCommands`, one edit, parse-check it). That edit stays
-  uncommitted on `main`; commit it before the next run, or its gate 3 refuses.
-- Plan 0015's header: `Status` becomes `Done` with the date, commit and merge, plus the `plans/README.md`
-  row, when the plan is closed; `**Plan review:**` still carries the planner's placeholder and can take
-  the four rounds the way plan 0010's does.
+- Nothing is pushed: the repository is published by hand ("push" to publish).
+- The owner's in-app checklist was not run before the close: the browser checks (New project in both
+  languages and themes, Library after Re-import, auto-import after a real run, `health` with no card/row,
+  the cost dashes and Project B, the 0010 ledger row, the run title) are still to do in the running app.
+  If one fails, it is a new small plan or a fix run, not a reopening of 0015.
 - Engine nit, not fixed here: `Get-PlanPathMentions` only counts a backticked token as a path when it has a
   `/` or a short extension, so a root `.gitignore` is reported "not in plan" although manifest #7 names it.
