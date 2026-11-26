@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan 0016 preview</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--text:#1f1f1d;--muted:#6b6a65;--line:#e4e2db;--accent:#185fa5;--acc-bg:#e6f1fb;--warn-bg:#faeeda;--warn:#854f0b;--ok-bg:#eaf3de;--ok:#3b6d11;--bad-bg:#fcebeb;--bad:#a32d2d}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1b;--card:#262624;--text:#ecebe6;--muted:#a3a29b;--line:#3a3936;--accent:#85b7eb;--acc-bg:#0c447c;--warn-bg:#412402;--warn:#fac775;--ok-bg:#173404;--ok:#c0dd97;--bad-bg:#501313;--bad:#f7c1c1}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;font-weight:500}h2{font-size:17px;font-weight:500;margin-top:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}
+.m{color:var(--muted)}code,.ltr{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;vertical-align:top}th{font-weight:500;color:var(--muted)}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.a{background:var(--acc-bg);color:var(--accent)}.w{background:var(--warn-bg);color:var(--warn)}.o{background:var(--ok-bg);color:var(--ok)}.b{background:var(--bad-bg);color:var(--bad)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.flow span.s{border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:var(--card);font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0;font-size:13px}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:3px 10px}
+ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body><main>
+<h1>پلن 0016 — مجری خودش تصمیم مکانیکی می‌گیرد و ادامه می‌دهد</h1>
+<p class="m">پیش‌نمایش برای تأیید پیش از نوشتن پلن. این پلن صفحهٔ تازه‌ای ندارد؛ فقط ردیف‌های «بررسی setup» در صفحهٔ پروژه عوض می‌شوند.</p>
+
+<h2>فهم من از درخواست</h2>
+<ul>
+<li>وقتی مجری (معمولاً Sonnet) پلن را در ارکستر اجرا می‌کند، بعد از مرور و read-back <b>دیگر نباید برای تأیید منتظر تو بماند</b>. تأیید تو همان تأیید پیش‌نمایش و فهم درخواست است.</li>
+<li>هر یافتهٔ مرور یا read-back که <b>درست‌کردنش انتخابی لازم ندارد</b> (هر شدتی داشته باشد) را مجری خودش در پلن درست می‌کند و ادامه می‌دهد. فقط یافته‌ای که یک تصمیم محصول است او را نگه می‌دارد.</li>
+<li>بعد از تأیید، همهٔ فازها و یک verify پشت‌سرهم اجرا می‌شوند، بدون پرسیدن.</li>
+<li>این قانون در <b>نسخهٔ خود هر پروژه</b> نوشته می‌شود، نه فقط در Orchestra؛ چون همکارت در CarChi24 به Orchestra دسترسی ندارد ولی از همین پلن‌نویسی و مرور استفاده می‌کند.</li>
+<li>setup یاد می‌گیرد پروژه‌های واردشده را با قانون تازه هماهنگ کند.</li>
+<li>مجری وقتی فقط فایل‌های پلن، پیش‌نمایش و یادداشت تغییر کرده‌اند، درخت را «کثیف» حساب نمی‌کند و وسط کار هم بابت آن‌ها نمی‌ایستد.</li>
+</ul>
+<p class="m"><b>آنچه این پلن نمی‌کند:</b> مرورکننده همچنان فقط‌خواندنی است و پلن را ویرایش نمی‌کند (مرور مستقل می‌ماند). commit، merge و push همچنان فقط با حرف تو. engine هم چیزی را خودکار تأیید نمی‌کند؛ این رفتارِ مجری است، نه engine.</p>
+
+<h2>تصمیم‌ها</h2>
+<table>
+<tr><th>#</th><th>تصمیم</th><th>دلیل</th></tr>
+<tr><td>D1</td><td>مرور و read-back فقط پیشنهاد می‌دهند. مجری هر پیشنهاد را جدا می‌سنجد: درست نیست ← با یک خط دلیل رد می‌کند. درست است ← یک معیار: «درست‌کردنش انتخاب لازم دارد؟» نه ← خودش در پلن درستش می‌کند. بله ← می‌ایستد و یک سؤال کوتاه می‌پرسد.</td><td>معیار شدت (blocker/should/nit) سه حالت خاص می‌سازد؛ این یکی همه را می‌پوشاند. و مرورکنندهٔ ارزان هم اشتباه می‌کند.</td></tr>
+<tr><td>D2</td><td>بعد از اصلاح blocker یا should، مرور دوباره اجرا می‌شود (revise). اگر همه nit باشند، دور دیگری نیست: در یادداشت approve می‌روند.</td><td>مرور ۱ تا ۵ دقیقه است؛ ارزان‌تر از شکست وسط پیاده‌سازی.</td></tr>
+<tr><td>D3</td><td>وقتی مرور PASS است و read-back نه blocker دارد نه should، مجری خودش <span class="ltr">approve</span> می‌زند و فازها را شروع می‌کند.</td><td>همان «standing go» که در CONDUCTOR بود، حالا در همه‌جا یکی است.</td></tr>
+<tr><td>D4</td><td>سؤال‌ها موقع نوشتن پلن پرسیده می‌شوند، نهایتاً موقع مرور. موقع پیاده‌سازی مجری برای سؤال نمی‌ایستد: سؤال implementer (<span class="ltr">NEED_INPUT</span>) را خودش از پلن، کد و مستندات جواب می‌دهد؛ اگر انتخاب است، گزینه‌ای را می‌گیرد که با تصمیم‌های پلن جورتر است و آن را در گزارش آخر جدا می‌نویسد تا ببینی.</td><td>بعد از مرور و read-back چنین سؤالی کم پیش می‌آید؛ ایستادن برایش کل اجرا را نگه می‌دارد.</td></tr>
+<tr><td>D5</td><td>جاهایی که مجری همچنان می‌ایستد: پیش از پیاده‌سازی، یافته‌ای که تصمیم است، یا سه دور revise بدون رسیدن به PASS · موقع پیاده‌سازی، violation، یا verify که بعد از یک دور اصلاح هنوز رد است.</td><td>فقط جاهایی که واقعاً به تو نیاز است.</td></tr>
+<tr><td>D11</td><td>وقتی verify رد شد: engine خروجی gateهای قرمز را نگه می‌دارد، و <span class="ltr">implement</span> بعدی آن را همراه گزارش verifier به implementer می‌دهد. مجری یک دور اصلاح می‌زند (فاز آخر دوباره، بعد verify). اگر علت بیرون از کد است (ابزار، تست ناپایدار)، فقط verify را یک بار دوباره اجرا می‌کند. باز هم رد ← می‌ایستد و گزارش می‌دهد.</td><td>الان implement بعد از یک verify رد نمی‌داند چه چیزی رد شده؛ در 0015 اصلاح با دست انجام شد و در run ثبت نشد.</td></tr>
+<tr><td>D6</td><td>بند «Stop and ask» قالب پلن: شمارهٔ خطی که با متن نقل‌شده نمی‌خواند دیگر دلیل ایستادن نیست؛ مجری جای درست را از روی متن پیدا می‌کند.</td><td>اشتباه مکانیکی، تصمیم نیست.</td></tr>
+<tr><td>D7</td><td>خانهٔ قانون: مهارت <span class="ltr">orchestrate</span> در هر پروژه (کپی از template). گیت ۲ در <span class="ltr">workflow.md</span> فقط به آن اشاره می‌کند.</td><td>هر قانون یک خانه؛ و کار می‌کند بی‌آنکه Orchestra نصب باشد.</td></tr>
+<tr><td>D8</td><td>فایل‌های مهارت و prompt «مال template» هستند: setup آن‌ها را به‌روز می‌کند و بخش آخرشان (<span class="ltr">## This project</span> / <span class="ltr">workspace</span> / <span class="ltr">repository</span>) را دست نمی‌زند. <span class="ltr">workflow.md</span> و قالب پلن «مال پروژه» هستند: setup بازنویسی‌شان نمی‌کند و به‌جایش یک prompt آماده می‌دهد که به عامل همان پروژه بدهی.</td><td><span class="ltr">workflow.md</span> در CarChi24 و The89Group خیلی شخصی‌سازی شده؛ بازنویسی‌اش کار آن‌ها را پاک می‌کند.</td></tr>
+<tr><td>D9</td><td>نسخهٔ template در <span class="ltr">orchestrator.json</span> پروژه ثبت می‌شود و هر تغییر قانون در یک فایل تغییرات template یک بند می‌گیرد. setup فقط بندهای تازه‌تر از نسخهٔ پروژه را نشان می‌دهد.</td><td>هر تغییر قانون بعدی هم همین راه را می‌رود و به همهٔ پروژه‌ها می‌رسد.</td></tr>
+<tr><td>D10</td><td>engine این مسیرها را همیشه نادیده می‌گیرد، چه در تنظیمات باشند چه نه: <span class="ltr">.orchestra/plans/</span>، <span class="ltr">.orchestra/ideas/</span>، <span class="ltr">.orchestra/research/</span>، <span class="ltr">.ai/context/</span>. هم برای درخت تمیز فاز ۱، هم برای اثر انگشت، هم برای فهرست «not in plan». <span class="ltr">cleanTree.ignore</span> فقط چیزی به این فهرست اضافه می‌کند. فایلی که خود پلن نام برده همچنان کار این run حساب می‌شود.</td><td>قانون «Dirty means code» در workflow بود ولی engine فقط فهرست تنظیمات را می‌خواند، و Orchestra و DrivingScore هیچ فهرستی نداشتند.</td></tr>
+</table>
+
+<h2>جریان کار مجری بعد از این پلن</h2>
+<div class="card flow">
+<span class="s">new</span>→<span class="s">مرور</span>→
+<span class="s">یافته؟ مکانیکی ← خودش درست می‌کند و revise</span>→
+<span class="s">PASS ← read-back</span>→
+<span class="s">بدون blocker/should ← approve خودکار</span>→
+<span class="s">فاز 1 … فاز آخر</span>→<span class="s">verify</span>→
+<span class="s">رد؟ یک دور اصلاح و verify دوباره</span>→
+<span class="s">گزارش به تو</span>
+</div>
+<div class="card">
+<p style="margin:0">مثال عکس سوم تو (0046) با این قانون:</p>
+<ol>
+<li>should اول (پلن می‌گوید پیاده‌ساز branch بسازد، prompt می‌گوید نساز): مکانیکی است؛ engine خودش branch را می‌سازد، پس مجری آن خط را از پلن برمی‌دارد.</li>
+<li>should دوم (تست‌ها seed را از کجا بخوانند): جوابش در ساختار پروژهٔ تست است؛ مجری مسیر را در پلن می‌نویسد.</li>
+<li>پنج nit: در یادداشت approve.</li>
+<li><span class="ltr">revise</span> ← مرور PASS ← read-back PASS ← approve ← سه فاز ← verify. تو فقط گزارش آخر را می‌بینی.</li>
+</ol>
+</div>
+
+<h2>صفحهٔ پروژه → «بررسی setup»</h2>
+<p class="m">تنها جایی از رابط که عوض می‌شود. نمونه برای CarChi24:</p>
+<div class="card">
+<div style="font-weight:500">Project CarChi24 · بررسی setup</div>
+<div class="row"><span class="ltr">.orchestra/skills/orchestrate/SKILL.md</span><span><span class="pill w">قدیمی</span> به‌روز می‌شود؛ بخش «This project» می‌ماند</span></div>
+<div class="row"><span class="ltr">.orchestra/skills/pick-plan/SKILL.md</span><span><span class="pill w">قدیمی</span> به‌روز می‌شود</span></div>
+<div class="row"><span class="ltr">.orchestra/skills/close-plan/SKILL.md</span><span><span class="pill o">به‌روز</span></span></div>
+<div class="row"><span class="ltr">.orchestra/prompts/implement.md</span><span><span class="pill a">ساخته می‌شود</span></span></div>
+<div class="row"><span class="ltr">.orchestra/orchestrator.json</span><span><span class="pill w">به‌روز می‌شود</span> <span class="ltr">templateVersion 0 -&gt; 1</span></span></div>
+<div class="row"><span></span><span><button>راه‌اندازی</button></span></div>
+</div>
+<div class="card">
+<div style="font-weight:500">بعد از «راه‌اندازی» — صفحهٔ نتیجه</div>
+<div class="row"><span>هماهنگ کردن workflow.md و قالب پلن با قانون‌های تازه — این متن را به ایجنت همین پروژه بدهید</span><span><button>کپی</button></span></div>
+</div>
+<p class="m">«راه‌اندازی» مهارت‌ها را به‌روز می‌کند و نسخهٔ template را در <span class="ltr">orchestrator.json</span> پروژه بالا می‌برد. صفحهٔ نتیجه متنی می‌دهد که به عامل همان پروژه بدهی تا <span class="ltr">workflow.md</span> و قالب پلن را با قانون تازه هماهنگ کند. همه چیز uncommitted می‌ماند تا خودت commit کنی.</p>
+
+<h2>قانون‌هایی که پاک یا بازنویسی می‌شوند</h2>
+<ul>
+<li>گیت ۲ در <span class="ltr">workflow.md</span> (این ریپو و template): «بپرس و بایست» ← «مجری طبق مهارت orchestrate تأیید می‌کند».</li>
+<li>مهارت <span class="ltr">orchestrate</span> (این ریپو و template): «Never approve on the owner's behalf» و «NeedsInput سؤال واقعی برای مالک است» ← D3 و D4.</li>
+<li>مهارت <span class="ltr">pick-plan</span>: «Never approve» و «فقط بعد از اینکه مالک گفت implement» ← ادامه از همان‌جا که ایستاده.</li>
+<li>تصمیم ۶ در <span class="ltr">WORKING-MODEL.md</span>: «Approval is per message» ← اشاره به D3.</li>
+<li>گام ۵، ۵b و ۶ در <span class="ltr">CONDUCTOR.md</span>: سه قاعدهٔ جدا برای triage ← یک اشاره به D1.</li>
+<li>بند «Stop and ask» در قالب پلن: قاعدهٔ شمارهٔ خط ← D6.</li>
+</ul>
+
+<h2>آنچه بعد از پیاده‌سازی تست می‌کنید</h2>
+<ol>
+<li>Orchestra → Projects → CarChi24 → «بررسی setup» ← مهارت‌های orchestrate و pick-plan «قدیمی» نشان داده می‌شوند و یک بند تغییر قانون با دکمهٔ «کپی prompt».</li>
+<li>«اعمال» ← در CarChi24 فقط مهارت‌ها عوض می‌شوند؛ <span class="ltr">git diff</span> نشان می‌دهد بخش «This workspace» در close-plan دست نخورده.</li>
+<li>همان بررسی در DrivingScore و The89Group ← همان ردیف‌ها.</li>
+<li>در Orchestra یک پوشهٔ پلن تازه بساز و commit نکن، بعد یک run را تا فاز ۱ ببر ← فاز ۱ شروع می‌شود و هشدار درخت کثیف نمی‌دهد.</li>
+<li>وسط یک فاز یک فایل در <span class="ltr">.orchestra/plans/</span> ذخیره کن ← گزارش آن فاز آن فایل را در «not in plan» نمی‌آورد.</li>
+<li>پلن بعدی را به مجری بده ← بعد از مرور و read-back بدون سؤال approve می‌کند و تا verify می‌رود؛ فقط برای یافته‌ای که تصمیم است سؤال می‌پرسد.</li>
+</ol>
+</main></body></html>

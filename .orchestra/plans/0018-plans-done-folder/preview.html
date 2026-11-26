@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan 0018 preview</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--text:#1f1f1d;--muted:#6b6a65;--line:#e4e2db;--accent:#185fa5;--acc-bg:#e6f1fb;--warn-bg:#faeeda;--warn:#854f0b;--ok-bg:#eaf3de;--ok:#3b6d11}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1b;--card:#262624;--text:#ecebe6;--muted:#a3a29b;--line:#3a3936;--accent:#85b7eb;--acc-bg:#0c447c;--warn-bg:#412402;--warn:#fac775;--ok-bg:#173404;--ok:#c0dd97}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;font-weight:500}h2{font-size:17px;font-weight:500;margin-top:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}
+.m{color:var(--muted)}.ltr{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+pre{direction:ltr;text-align:left;margin:0;font:12.5px/1.7 ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;vertical-align:top}th{font-weight:500;color:var(--muted)}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.a{background:var(--acc-bg);color:var(--accent)}.w{background:var(--warn-bg);color:var(--warn)}.o{background:var(--ok-bg);color:var(--ok)}
+ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body><main>
+<h1>پلن 0018 — پلن‌های تمام‌شده به <span class="ltr">done/</span> می‌روند؛ وضعیت از روی git</h1>
+<p class="m">پیش‌نمایش برای تأیید پیش از نوشتن پلن. این پلن بعد از 0016 اجرا می‌شود، چون از راه به‌روزرسانی setup به پروژه‌های دیگر می‌رسد.</p>
+
+<h2>فهم من از درخواست</h2>
+<ul>
+<li>با یک نگاه به پوشهٔ <span class="ltr">plans/</span> باید معلوم باشد کدام پلن‌ها مانده‌اند. پس پلن تمام‌شده (Done) یا کنارگذاشته (Dropped) به <span class="ltr">plans/done/</span> می‌رود، مثل قبل.</li>
+<li>دلیلی که <span class="ltr">done/</span> را برداشتیم شکستن لینک‌ها بود. حالا خود engine هنگام انتقال لینک‌ها را درست می‌کند: هم لینک‌هایی که از داخل پلن به بیرون می‌روند، هم لینک‌هایی که از جاهای دیگر ریپو به پلن اشاره می‌کنند. کسی دستی کاری نمی‌کند.</li>
+<li>مشکل دوم: پلنی که پیاده و merge شده ولی کسی <span class="ltr">close-plan</span> را نزده، هنوز «مانده» دیده می‌شود. از این به بعد وضعیت از روی git خوانده می‌شود، نه فقط از خطی که دستی نوشته می‌شود؛ چنین پلنی «merge شده، بسته نشده» دیده می‌شود و پیشنهاد بستنش داده می‌شود.</li>
+</ul>
+<p class="m"><b>آنچه این پلن نمی‌کند:</b> هیچ چیز را خودکار commit یا merge نمی‌کند؛ فقط می‌گوید پلن در چه حالی است. شکل قدیمی پروژه‌هایی که <span class="ltr">plansDir</span> دارند (پلن‌ها زیر نام هر ریپو) دست نمی‌خورد. پلن‌هایی که هنوز در run هستند جابه‌جا نمی‌شوند.</p>
+
+<h2>پوشهٔ plans — قبل و بعد</h2>
+<div class="grid">
+<div class="card"><div class="m">الان</div><pre>.orchestra/plans/
+  0010-gridify-tables/     Done
+  0013-workspace-plans/    Done
+  0014-tidy-plans/         Done
+  0015-agent-files/        Done
+  0016-executor-goes-on/   Draft
+  0017-board-card/         Draft
+  0018-plans-done-folder/  Draft
+  README.md
+  TEMPLATE.md</pre></div>
+<div class="card"><div class="m">بعد</div><pre>.orchestra/plans/
+  done/
+    0010-gridify-tables/
+    0013-workspace-plans/
+    0014-tidy-plans/
+    0015-agent-files/
+  0016-executor-goes-on/
+  0017-board-card/
+  0018-plans-done-folder/
+  README.md
+  TEMPLATE.md</pre></div>
+</div>
+
+<h2>اصلاح خودکار لینک‌ها</h2>
+<div class="card"><pre>run.ps1 plans file 0015
+
+moved   .orchestra/plans/0015-agent-files/  ->  .orchestra/plans/done/0015-agent-files/
+links   inside the plan:     12 fixed   (../../.ai/...  ->  ../../../.ai/...)
+links   pointing at it:       3 fixed   (plans/README.md, .ai/context/session-2026-11-26-alireza.md, AGENTS.md)
+links   left broken:          0
+staged  git mv + the edited files (not committed)</pre></div>
+<p class="m">«left broken» اگر صفر نباشد، فهرستشان چاپ می‌شود و انتقال ادامه پیدا نمی‌کند؛ هیچ لینکی بی‌صدا خراب نمی‌ماند.</p>
+
+<h2>وضعیت پلن‌ها از روی git</h2>
+<div class="card"><pre>run.ps1 plans
+
+ #     Plan                                         Header    From git
+ 0018  Plans: status from git, done/ folder         Draft     no run yet
+ 0017  Board card: project first, plan second      Running   implementing, phase 2 of 3
+ 0016  The executor decides and goes on             Running   verified, not merged
+ 0012  Setup fixes                                  Running   merged into main, not closed   -> close it
+                                                              (4 plans in done/)</pre></div>
+
+<table>
+<tr><th>حالت از روی git</th><th>یعنی</th><th>چه پیشنهاد می‌شود</th></tr>
+<tr><td><span class="pill">بدون run</span></td><td>پلن هنوز شروع نشده</td><td>شروع run</td></tr>
+<tr><td><span class="pill a">در run</span></td><td>run باز است؛ وضعیتش از <span class="ltr">task.json</span></td><td>ادامه از همان‌جا</td></tr>
+<tr><td><span class="pill w">وریفای‌شده، merge نشده</span></td><td>کار تمام است ولی branch هنوز در branch اصلی نیست</td><td>«پلن را ببند»</td></tr>
+<tr><td><span class="pill w">merge شده، بسته نشده</span></td><td>branch پلن در branch اصلی merge شده (دستی یا با هر ابزاری) ولی وضعیت پلن Done نشده</td><td>«پلن را ببند» — فقط Done و انتقال؛ commit و merge دوباره انجام نمی‌شود</td></tr>
+<tr><td><span class="pill o">Done</span></td><td>در <span class="ltr">done/</span></td><td>—</td></tr>
+</table>
+
+<h2>تصمیم‌ها</h2>
+<table>
+<tr><th>#</th><th>تصمیم</th><th>دلیل</th></tr>
+<tr><td>D1</td><td>Done و Dropped هر دو به <span class="ltr">plans/done/</span> می‌روند؛ نام پوشه و شمارهٔ پلن عوض نمی‌شود.</td><td>«مانده» یعنی هر چه بیرون <span class="ltr">done/</span> است.</td></tr>
+<tr><td>D2</td><td>انتقال و اصلاح لینک کار یک فرمان رایگان engine است (<span class="ltr">run.ps1 plans file</span>)، نه کار مدل. <span class="ltr">close-plan</span> آن را در گام آخر صدا می‌زند.</td><td>مکانیکی است؛ مدل ممکن است لینکی را جا بیندازد.</td></tr>
+<tr><td>D3</td><td>لینک‌ها در همهٔ فایل‌های <span class="ltr">.md</span> و <span class="ltr">.html</span> ریپو که git می‌شناسد اصلاح می‌شوند؛ لینک‌های مطلق، اینترنتی و داخل بلوک کد دست نمی‌خورند.</td><td>تاریخچهٔ git (پیام commitها) را نمی‌شود و نباید عوض کرد.</td></tr>
+<tr><td>D4</td><td>«merge شده» یعنی branch نوشته‌شده در سرصفحهٔ پلن در branch اصلی هست؛ اگر branch پاک شده، یک merge commit در branch اصلی که نام آن branch را دارد.</td><td>همکاری که <span class="ltr">close-plan</span> نزده هم همین ردپا را می‌گذارد.</td></tr>
+<tr><td>D5</td><td><span class="ltr">pick-plan</span> از <span class="ltr">run.ps1 plans</span> می‌خواند، نه از سرصفحه‌ها به‌تنهایی.</td><td>یک منبع برای «چه مانده».</td></tr>
+<tr><td>D6</td><td><span class="ltr">close-plan</span> وقتی branch از قبل merge شده، commit و merge را رد می‌کند و فقط Done می‌نویسد و منتقل می‌کند.</td><td>بستن دیرهنگام نباید دوباره merge کند.</td></tr>
+<tr><td>D7</td><td>engine، import، Library و board پلن را در هر دو جا پیدا می‌کنند: <span class="ltr">plans/NNNN-x/</span> و <span class="ltr">plans/done/NNNN-x/</span>. شناسهٔ run همان نام پوشه می‌ماند.</td><td>کارت‌ها و runهای قدیمی نمی‌شکنند.</td></tr>
+<tr><td>D8</td><td>چهار پلن Done فعلی (0010، 0013، 0014، 0015) در همین پلن با همان فرمان منتقل می‌شوند. ADR 0010 اصلاح می‌شود: «نه <span class="ltr">done/</span>» ← «<span class="ltr">done/</span> با انتقال خودکار».</td><td>قانون قدیمی پاک می‌شود، نه اینکه دو قانون کنار هم بمانند.</td></tr>
+<tr><td>D9</td><td>مهارت‌های <span class="ltr">close-plan</span> و <span class="ltr">pick-plan</span> در template عوض می‌شوند و از راه به‌روزرسانی setup (پلن 0016) به همهٔ پروژه‌ها می‌رسند.</td><td>همکار بدون Orchestra هم همین رفتار را دارد، چون مهارت در ریپوی پروژه است.</td></tr>
+</table>
+
+<h2>جریان کار</h2>
+<ol>
+<li>تو می‌گویی «پلن‌ها» ← عامل <span class="ltr">run.ps1 plans</span> را اجرا می‌کند (بی‌هزینه، بدون مدل) و جدول بالا را نشان می‌دهد.</li>
+<li>تو می‌گویی «پلن را ببند» ← اگر merge نشده: commit، merge، Done، انتقال به <span class="ltr">done/</span>، پاک‌کردن branch. اگر از قبل merge شده: فقط Done و انتقال.</li>
+<li>انتقال: engine پوشه را با <span class="ltr">git mv</span> منتقل می‌کند، لینک‌ها را درست می‌کند، و اگر لینکی را نتوانست درست کند می‌ایستد و فهرستش را می‌دهد.</li>
+<li>داشبورد پلن را در جای تازه پیدا می‌کند؛ کارت و ردیف Runs همان می‌مانند.</li>
+</ol>
+
+<h2>آنچه بعد از پیاده‌سازی تست می‌کنید</h2>
+<ol>
+<li>پوشهٔ <span class="ltr">.orchestra/plans</span> را در Explorer باز کن ← 0010، 0013، 0014، 0015 داخل <span class="ltr">done/</span> هستند و بیرون فقط پلن‌های مانده.</li>
+<li>در VS Code یا GitHub، از <span class="ltr">plans/README.md</span> روی لینک 0015 کلیک کن ← پلن باز می‌شود. داخل پلن روی یک لینک به <span class="ltr">.ai/</span> کلیک کن ← باز می‌شود.</li>
+<li>Orchestra → Library ← پلن‌های <span class="ltr">done/</span> هنوز دیده می‌شوند و پیش‌نمایش 0013 باز می‌شود.</li>
+<li>در یک پروژه، branch یک پلن را دستی merge کن و <span class="ltr">close-plan</span> نزن ← «پلن‌ها» آن را «merge شده، بسته نشده» نشان می‌دهد؛ «پلن را ببند» فقط Done می‌نویسد و منتقل می‌کند و merge دوباره نمی‌کند.</li>
+<li>پیش از بستن یک پلن، داخلش لینکی به فایلی بگذار که وجود ندارد ← خروجی آن را «already broken» می‌شمارد و انتقال انجام می‌شود؛ هیچ لینک سالمی خراب نمی‌شود.</li>
+</ol>
+</main></body></html>

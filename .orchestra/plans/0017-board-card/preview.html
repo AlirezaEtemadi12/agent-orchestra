@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan 0017 preview</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--text:#1f1f1d;--muted:#6b6a65;--faint:#9a9890;--line:#e4e2db;--strong:#cfccc3;--accent:#185fa5;--acc-fill:#378add;--acc-bg:#e6f1fb;--warn:#854f0b;--warn-fill:#ef9f27;--warn-bg:#faeeda;--ok:#3b6d11;--ok-fill:#639922;--ok-bg:#eaf3de;--bad:#a32d2d;--bad-bg:#fcebeb;--track:#f1efe8}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1b;--card:#262624;--text:#ecebe6;--muted:#a3a29b;--faint:#7c7b75;--line:#3a3936;--strong:#55534e;--accent:#85b7eb;--acc-fill:#378add;--acc-bg:#0c447c;--warn:#fac775;--warn-fill:#ef9f27;--warn-bg:#412402;--ok:#c0dd97;--ok-fill:#639922;--ok-bg:#173404;--bad:#f7c1c1;--bad-bg:#501313;--track:#2f2e2b}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;font-weight:500}h2{font-size:17px;font-weight:500;margin-top:32px}
+.m{color:var(--muted)}.ltr{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:560px){.board{grid-template-columns:1fr}}
+.lane h3{font-size:14px;font-weight:500;margin:0 0 8px}.lane h3 span{color:var(--muted);font-size:12px;margin-inline-start:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.proj{font-size:15px;font-weight:600;margin:0}
+.plan{font-size:13px;font-weight:600;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pill{font-size:11px;padding:1px 9px;border-radius:999px;white-space:nowrap}
+.a{background:var(--acc-bg);color:var(--accent)}.w{background:var(--warn-bg);color:var(--warn)}.o{background:var(--ok-bg);color:var(--ok)}.b{background:var(--bad-bg);color:var(--bad)}.n{background:var(--track);color:var(--muted)}
+.steps{display:flex;gap:3px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--strong)}
+.bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden;display:flex}.bar i{height:100%;border-radius:4px}
+.meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.mono{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;vertical-align:top}th{font-weight:500;color:var(--muted)}
+.en{direction:ltr;text-align:left}.en .card{text-align:left}
+ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body><main>
+<h1>پلن 0017 — کارت board: اول پروژه، بعد پلن، با نوار پیشرفت</h1>
+<p class="m">پیش‌نمایش برای تأیید پیش از نوشتن پلن. نمونه‌ها با دادهٔ ساختگی‌اند.</p>
+
+<h2>فهم من از درخواست</h2>
+<ul>
+<li>ردیف اول کارت <b>نام پروژه</b> است، پررنگ (همان نامی که در صفحهٔ Runs می‌آید، مثل «Project The89Group»، نه شناسهٔ <span class="ltr">project-the89group</span>).</li>
+<li>ردیف دوم <b>شماره و عنوان پلن</b> است، کمی کوچک‌تر ولی پررنگ، تا دو خط؛ دیگر وسط کلمه بریده نمی‌شود.</li>
+<li><b>نوار پیشرفت</b> همان درصدی را نشان می‌دهد که <span class="ltr">run.ps1 watch</span> در کنسول می‌گوید: زمان گذشتهٔ گام جاری تقسیم بر میانهٔ زمان اجراهای قبلیِ همان نقش و مدل، که در حال اجرا حداکثر 99٪ است. این عدد تقریبی است و با هر گام از صفر شروع می‌شود.</li>
+<li>برای اینکه برگشتن نوار به صفر گیج‌کننده نباشد، یک <b>نوار بخش‌بخش</b> بالای آن نشان می‌دهد کل run کجاست: مرور · read-back · فاز 1 … فاز آخر · verify.</li>
+<li><b>برچسب کارت</b> در ستون «در حال اجرا» کار جاری را می‌گوید (مثلاً «پیاده‌سازی فاز 2 از 3») نه وضعیت قبلی engine («تأییدشده» یا «پیاده‌شده»). در ستون‌های «تمام‌شده» و «ناموفق» نتیجه را می‌گوید.</li>
+<li>کارت بسته‌شده دیگر «running» و خط آخر یک hop قدیمی را نشان نمی‌دهد (باگ 0010): فقط نتیجه و مدت کل.</li>
+</ul>
+<p class="m"><b>آنچه این پلن نمی‌کند:</b> نام وضعیت‌های engine (<span class="ltr">Approved</span>، <span class="ltr">Implemented</span> …) عوض نمی‌شود؛ فقط آنچه کارت نشان می‌دهد. صفحهٔ Runs دست نمی‌خورد. علت گم‌شدن رویدادهای fire-and-forget بررسی نمی‌شود؛ کارت فقط دیگر به آن وابسته نیست.</p>
+
+<h2>تخته — فارسی</h2>
+<div class="board">
+<section class="lane"><h3>در حال اجرا<span>3</span></h3>
+
+<div class="card">
+<div class="top"><p class="proj">Project The89Group</p><span class="pill a">پیاده‌سازی</span></div>
+<p class="plan" dir="ltr" style="text-align:right">0159 · Mofid: follow every live send to a verdict, the open orders’ rial place and fill, and the next-start report</p>
+<div class="steps"><i style="background:var(--acc-fill)"></i><i style="background:var(--acc-fill)"></i><i style="background:var(--acc-fill)"></i><i style="background:var(--acc-fill);opacity:.45"></i><i></i><i></i></div>
+<div class="meta"><span style="color:var(--text)">فاز 2 از 3</span><span>حدود 42٪</span></div>
+<div class="bar"><i style="width:42%;background:var(--acc-fill)"></i></div>
+<div class="meta"><span class="ltr">deepseek-v4.1-flash</span><span>1:54:04 از حدود 4:30:00</span></div>
+<div class="mono">&gt; build · deepseek-v4.1-flash</div>
+</div>
+
+<div class="card">
+<div class="top"><p class="proj">Project DrivingScore</p><span class="pill a">در بازبینی</span></div>
+<p class="plan" dir="ltr" style="text-align:right">0046 · Vehicle foundation: catalog, user vehicles, preferences (slice 1, API)</p>
+<div class="steps"><i style="background:var(--acc-fill);opacity:.45"></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="meta"><span style="color:var(--text)">مرور · دور 1</span><span>هنوز سابقه‌ای نیست</span></div>
+<div class="bar"><i style="width:100%;background:repeating-linear-gradient(-45deg,var(--strong) 0 6px,transparent 6px 12px)"></i></div>
+<div class="meta"><span class="ltr">glm-5.3-flash</span><span>3:12</span></div>
+<div class="mono">reading Web/src/Vehicles/Catalog.cs</div>
+</div>
+
+<div class="card">
+<div class="top"><p class="proj">Project CarChi24</p><span class="pill n">در صف</span></div>
+<p class="plan" dir="ltr" style="text-align:right">0031 · Listing filters: price range and city</p>
+<div class="steps"><i style="background:var(--strong)"></i><i style="background:var(--faint);opacity:.6"></i><i></i><i></i><i></i></div>
+<div class="meta"><span style="color:var(--text)">read-back</span><span>منتظر opencode-go، در اختیار 0159</span></div>
+<div class="bar"></div>
+<div class="meta"><span class="ltr">glm-5.3-flash</span><span>0:48</span></div>
+</div>
+</section>
+
+<section class="lane"><h3>منتظر شما<span>1</span></h3>
+<div class="card">
+<div class="top"><p class="proj">Project Orchestra</p><span class="pill w">سؤال از شما</span></div>
+<p class="plan" dir="ltr" style="text-align:right">0018 · Plans: status from git, finished plans move to done/</p>
+<div class="steps"><i style="background:var(--warn-fill)"></i><i style="background:var(--warn-fill);opacity:.45"></i><i></i><i></i><i></i></div>
+<div class="meta"><span style="color:var(--text)">read-back · یافته‌ای که تصمیم است</span><span>18:20</span></div>
+</div>
+</section>
+
+<section class="lane"><h3>تمام‌شده<span>1</span></h3>
+<div class="card">
+<div class="top"><p class="proj">Project Orchestra</p><span class="pill o">وریفای‌شده</span></div>
+<p class="plan" dir="ltr" style="text-align:right">0010 · Every growing table is a server-side Gridify table</p>
+<div class="steps"><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i></div>
+<div class="meta"><span>4 فاز · verify PASS · بسته شد</span><span>مدت کل 6:49:15</span></div>
+</div>
+</section>
+
+<section class="lane"><h3>ناموفق<span>1</span></h3>
+<div class="card">
+<div class="top"><p class="proj">Project Orchestra</p><span class="pill b">verify ناموفق</span></div>
+<p class="plan" dir="ltr" style="text-align:right">0017 · Board card: project first, plan second, progress bar</p>
+<div class="steps"><i style="background:var(--bad)"></i><i style="background:var(--bad)"></i><i style="background:var(--bad)"></i><i style="background:var(--bad)"></i><i style="background:var(--bad);opacity:.45"></i></div>
+<div class="meta"><span>verify</span><span>5:03:11</span></div>
+<div class="mono">VERDICT: FAIL: api test gate exit 1</div>
+</div>
+</section>
+</div>
+
+<h2>یک کارت که از زمان معمول گذشته</h2>
+<div class="board"><div class="lane">
+<div class="card">
+<div class="top"><p class="proj">Project Orchestra</p><span class="pill w">وارسی</span></div>
+<p class="plan" dir="ltr" style="text-align:right">0016 · The executor decides mechanical fixes and goes on</p>
+<div class="steps"><i style="background:var(--warn-fill)"></i><i style="background:var(--warn-fill)"></i><i style="background:var(--warn-fill)"></i><i style="background:var(--warn-fill)"></i><i style="background:var(--warn-fill);opacity:.45"></i></div>
+<div class="meta"><span style="color:var(--text)">verify</span><span style="color:var(--warn)">12:04 بیشتر از معمول</span></div>
+<div class="bar"><i style="width:100%;background:var(--warn-fill)"></i></div>
+<div class="meta"><span class="ltr">glm-5.3-flash</span><span>27:04 از حدود 15:00</span></div>
+<div class="mono">dotnet test api/ — running 412 tests</div>
+</div></div></div>
+
+<h2>تخته — English</h2>
+<div class="board en">
+<section class="lane"><h3>Running<span>1</span></h3>
+<div class="card">
+<div class="top"><p class="proj">Project The89Group</p><span class="pill a">Implementing</span></div>
+<p class="plan">0159 · Mofid: follow every live send to a verdict, the open orders’ rial place and fill, and the next-start report</p>
+<div class="steps"><i style="background:var(--acc-fill)"></i><i style="background:var(--acc-fill)"></i><i style="background:var(--acc-fill)"></i><i style="background:var(--acc-fill);opacity:.45"></i><i></i><i></i></div>
+<div class="meta"><span style="color:var(--text)">Phase 2 of 3</span><span>~42%</span></div>
+<div class="bar"><i style="width:42%;background:var(--acc-fill)"></i></div>
+<div class="meta"><span>deepseek-v4.1-flash</span><span>1:54:04 of ~4:30:00</span></div>
+<div class="mono">&gt; build · deepseek-v4.1-flash</div>
+</div></section>
+<section class="lane"><h3>Done<span>1</span></h3>
+<div class="card">
+<div class="top"><p class="proj">Project Orchestra</p><span class="pill o">Verified</span></div>
+<p class="plan">0010 · Every growing table is a server-side Gridify table</p>
+<div class="steps"><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i><i style="background:var(--ok-fill)"></i></div>
+<div class="meta"><span>4 phases · verify PASS · closed</span><span>6:49:15 in all</span></div>
+</div></section>
+</div>
+<p class="m">متن انگلیسی در کاتالوگ خودش نوشته می‌شود؛ متن فارسی بالا هم ترجمهٔ آن نیست. مثل The89Group: فونت Vazirmatn، تقویم جلالی و رقم لاتین (<span class="ltr">fa-u-nu-latn</span>)؛ هر عدد از formatter برنامه می‌آید و عددِ داخل یک جمله از پیش قالب‌بندی‌شده به پیام داده می‌شود.</p>
+
+<h2>برچسب کارت از کجا می‌آید</h2>
+<table>
+<tr><th>حالت</th><th>برچسب فارسی</th><th>English</th></tr>
+<tr><td>hop مرور در حال اجرا</td><td>در بازبینی</td><td class="en">Reviewing</td></tr>
+<tr><td>hop read-back در حال اجرا</td><td>بازخوانی</td><td class="en">Reading back</td></tr>
+<tr><td>hop پیاده‌سازی در حال اجرا</td><td>پیاده‌سازی (و «فاز n از N» زیرش)</td><td class="en">Implementing</td></tr>
+<tr><td>hop وارسی در حال اجرا</td><td>وارسی</td><td class="en">Verifying</td></tr>
+<tr><td>منتظر pool</td><td>در صف</td><td class="en">Queued</td></tr>
+<tr><td>بین دو hop (هیچ hopی در حال اجرا نیست)</td><td>آخرین کار تمام‌شده، مثل «فاز 2 تمام شد»</td><td class="en">Phase 2 done</td></tr>
+<tr><td>ستون «منتظر شما»</td><td>همان متن‌های فعلی «منتظر …»</td><td class="en">unchanged</td></tr>
+<tr><td>ستون «تمام‌شده» / «ناموفق»</td><td>وریفای‌شده · verify ناموفق · violation</td><td class="en">Verified · Verify failed · Violation</td></tr>
+</table>
+
+<h2>جریان کار</h2>
+<ol>
+<li>هر hop که در حال اجراست هر چند ثانیه وضعیتش را به داشبورد می‌فرستد؛ زمان معمولِ همان نقش و مدل از قبل در همین گزارش هست. داشبورد آن را به کارت می‌رساند.</li>
+<li>تعداد فازها از خود پلن خوانده می‌شود، تا نوار بخش‌بخش بداند چند بخش دارد.</li>
+<li>کارت درصد را حساب می‌کند: زمان گذشته تقسیم بر زمان معمول، حداکثر 99٪ تا وقتی hop تمام نشده. بدون سابقه: نوار راه‌راه. بعد از زمان معمول: نوار پر و نارنجی با «… بیشتر از معمول».</li>
+<li>run که بسته شد یا وریفای شد: کارت هیچ چیز از گزارش‌های hop نشان نمی‌دهد، فقط نتیجه و مدت کل (از ساخت run تا بسته‌شدن، با زمان‌های انتظار).</li>
+<li>اگر داشبورد خاموش باشد، runها همان‌طور اجرا می‌شوند؛ کارت فقط عقب می‌ماند.</li>
+</ol>
+
+<h2>آنچه بعد از پیاده‌سازی تست می‌کنید</h2>
+<ol>
+<li>یک run را شروع کن و Runs board را باز کن ← ردیف اول نام پروژه، ردیف دوم «شماره · عنوان پلن» تا دو خط.</li>
+<li>وقتی مرور در حال اجراست ← برچسب «در بازبینی»، نوار بخش‌بخش روی بخش اول، و درصد یا نوار راه‌راه اگر سابقه‌ای نیست.</li>
+<li>وقتی فاز 2 اجرا می‌شود ← برچسب «پیاده‌سازی»، زیرش «فاز 2 از N»، درصد با عدد <span class="ltr">run.ps1 watch</span> در کنسول تقریباً یکی است.</li>
+<li>زبان را انگلیسی کن ← همان کارت با «Implementing» و «Phase 2 of N».</li>
+<li>بعد از <span class="ltr">close</span> ← کارت در «تمام‌شده»، بدون «running» و بدون خط آخر hop؛ فقط نتیجه و مدت کل.</li>
+<li>در حالت تاریک ← همهٔ متن‌ها و نوارها خوانا.</li>
+</ol>
+</main></body></html>
