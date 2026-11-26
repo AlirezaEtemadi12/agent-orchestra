@@ -22,7 +22,8 @@
    meant that this work will **not** do. The owner corrects it; repeat until it is right.
 2. **Preview.** An HTML page at `plans/NNNN-<topic>/preview.html`: the decisions as a schematic,
    the flow of work, and mock-ups of any screen - whichever the work has. The number is reserved by
-   creating that folder (the next free one in [`plans/`](plans/)). Open questions are asked here, one at a time.
+   creating that folder (the highest number in [`plans/`](plans/) and `plans/done/`, plus one). Open questions
+   are asked here, one at a time.
 3. **Plan.** Only after the owner approves the preview: copy [`plans/TEMPLATE.md`](plans/TEMPLATE.md)
    to `plans/NNNN-<topic>/plan.md`. Its understanding section is the confirmed text from step 1.
 

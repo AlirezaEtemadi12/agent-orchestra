@@ -37,13 +37,14 @@ public sealed class GlobMatcherTests
             .Should().Equal(".orchestra/plans", ".orchestra/plans/done");
         LibraryDefaults.Plans.Should().Contain(
             ".orchestra/plans/*/plan.md", "the plan is a folder with a plan.md");
+        // Plan 0018 D11: a filed plan's preview is under plans/done/.
         LibraryDefaults.Previews.Select(GlobMatcher.FixedPrefix).Distinct()
-            .Should().Equal(".orchestra/plans", ".orchestra/previews", ".orchestra/runs/_drafts");
+            .Should().Equal(".orchestra/plans", ".orchestra/plans/done", ".orchestra/previews", ".orchestra/runs/_drafts");
         LibraryDefaults.Ideas.Select(GlobMatcher.FixedPrefix).Should().Equal(".orchestra/ideas");
         LibraryDefaults.Research.Select(GlobMatcher.FixedPrefix).Distinct()
-            .Should().Equal(".orchestra/plans", ".orchestra/research");
+            .Should().Equal(".orchestra/plans", ".orchestra/plans/done", ".orchestra/research");
         LibraryDefaults.Evidence.Select(GlobMatcher.FixedPrefix).Distinct()
-            .Should().Equal(".orchestra/plans", ".orchestra/evidence");
+            .Should().Equal(".orchestra/plans", ".orchestra/plans/done", ".orchestra/evidence");
 
         GlobMatcher.FixedPrefix("*/.ai/plans/*.md").Should().BeEmpty();
         GlobMatcher.FixedPrefix("*.html").Should().BeEmpty();

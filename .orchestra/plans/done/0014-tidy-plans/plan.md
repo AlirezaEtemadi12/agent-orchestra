@@ -69,7 +69,7 @@ planner's uncommitted files, which belong to this plan's diff: this plan, its ro
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): never commit/push/merge unless asked in that message; one
+1. Follow [`../../workflow.md`](../../../workflow.md): never commit/push/merge unless asked in that message; one
    phase = one uncommitted diff. The branch already exists (header).
 2. **Deleting is `git rm`, moving is `git mv`** — so git keeps the history and shows renames.
 3. Persian text is never retyped or edited. §6.2.9 changes one ASCII path inside a Persian block of
@@ -103,9 +103,9 @@ sit first and stay on screen; and every plan in this repository is a folder.
 
 ## 3. Rules that apply
 
-- [`../../workflow.md`](../../workflow.md) — gates; **this plan edits gate 1 step 3** (§6.2.4).
-- [`../README.md`](../README.md) — plan shape; **this plan edits it** (§6.2.3).
-- [ADR 0004](../../../.ai/decisions/0004-persian-and-english.md) — Persian text.
+- [`../../workflow.md`](../../../workflow.md) — gates; **this plan edits gate 1 step 3** (§6.2.4).
+- [`../README.md`](../../README.md) — plan shape; **this plan edits it** (§6.2.3).
+- [ADR 0004](../../../../.ai/decisions/0004-persian-and-english.md) — Persian text.
 - `.ai/api/conventions.md`, `.ai/ui/conventions.md`.
 
 ## 4. Decisions already made
@@ -189,7 +189,7 @@ sit first and stay on screen; and every plan in this repository is a folder.
 3. **`plans/README.md`.**
    - The first bullet becomes: "One plan is one folder: `NNNN-<topic>/plan.md`, with its page at
      `NNNN-<topic>/preview.html` and its evidence at `NNNN-<topic>/evidence/` (git-ignored). The number is
-     reserved when the folder is made ([ADR 0010](../../.ai/decisions/0010-plan-is-a-folder.md)). The flat plans
+     reserved when the folder is made ([ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md)). The flat plans
      0001–0012 were deleted on 2026-11-25 (0010 moved into its folder); git keeps them:
      `git show 361658b:.orchestra/plans/<file>`." (That a plan stays after `Done` is already the next bullet's
      rule, "stays where it is"; it is not repeated here.)

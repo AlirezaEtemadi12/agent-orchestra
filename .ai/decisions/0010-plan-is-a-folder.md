@@ -4,6 +4,11 @@
 **Date:** 2026-11-24
 **Decided by:** the owner (Alireza), in plan 0013.
 
+**Amended 2026-11-26 (plan 0018):** a `Done` or `Dropped` plan moves to `plans/done/<folder>/`, by
+`run.ps1 plans file NNNN`, which fixes every link to and from it. This also replaces the Library bullet and the
+Consequences line that said the template uses no `done/` folder: the template now files into `done/` and the Library
+indexes it. The rest stands: one plan = one folder, and the folder name is its identity and its run id.
+
 ## Context
 
 A plan, its preview page and the screenshots an agent takes while implementing it were three things

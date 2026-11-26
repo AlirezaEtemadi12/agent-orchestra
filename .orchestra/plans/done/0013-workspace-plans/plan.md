@@ -93,7 +93,7 @@ contradicts this plan, STOP and ask.
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../workflow.md`](../../workflow.md): branch before the first edit; never commit/push/merge unless asked in
+1. Follow [`../workflow.md`](../../../workflow.md): branch before the first edit; never commit/push/merge unless asked in
    that message; one phase = one uncommitted diff.
 2. The engine is PowerShell 5.1: no `??`, no ternary, `-Encoding UTF8` on every write, CRLF kept where a file has it.
 3. **Old shapes keep working.** A run whose `task.json` has `repo` (one string) and no `repos`, a plan filed flat
@@ -130,11 +130,11 @@ asks nothing.
 
 ## 3. Rules that apply
 
-- [`../workflow.md`](../../workflow.md) — gates; **this plan edits gate 1, gate 4 and the plans README** (§6.4).
-- [ADR 0002](../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md) — the engine never depends on the dashboard.
-- [ADR 0003](../../../.ai/decisions/0003-read-only-dashboard-first.md), [ADR 0009](../../../.ai/decisions/0009-local-app-sets-projects-up.md) — the dashboard writes into a project only through setup.
-- [ADR 0004](../../../.ai/decisions/0004-persian-and-english.md) — Persian text.
-- [ADR 0005](../../../.ai/decisions/0005-ai-is-knowledge-orchestra-is-work.md) — what `.orchestra/` holds; **this plan amends it** (§6.4).
+- [`../workflow.md`](../../../workflow.md) — gates; **this plan edits gate 1, gate 4 and the plans README** (§6.4).
+- [ADR 0002](../../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md) — the engine never depends on the dashboard.
+- [ADR 0003](../../../../.ai/decisions/0003-read-only-dashboard-first.md), [ADR 0009](../../../../.ai/decisions/0009-local-app-sets-projects-up.md) — the dashboard writes into a project only through setup.
+- [ADR 0004](../../../../.ai/decisions/0004-persian-and-english.md) — Persian text.
+- [ADR 0005](../../../../.ai/decisions/0005-ai-is-knowledge-orchestra-is-work.md) — what `.orchestra/` holds; **this plan amends it** (§6.4).
 
 ## 4. Decisions already made
 

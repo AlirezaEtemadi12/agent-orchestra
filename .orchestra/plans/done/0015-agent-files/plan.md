@@ -116,7 +116,7 @@ repo folder and its commands by that key.
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): branch before the first edit; never commit/push/merge unless
+1. Follow [`../../workflow.md`](../../../workflow.md): branch before the first edit; never commit/push/merge unless
    asked in that message; one phase = one uncommitted diff.
 2. **Do not start while another run is open in this repo**: `.orchestra/runs/` may hold only `_`-prefixed files
    and this plan's own `0015-agent-files/` folder. Any other run folder means another run is live in this checkout.
@@ -146,10 +146,10 @@ git by rule; setup and import work for a single-repo project shaped like Orchest
 
 ## 3. Rules that apply
 
-- [`../../workflow.md`](../../workflow.md) — gates; "a rule change reviews the old rules" (§6.3).
-- [ADR 0005](../../../.ai/decisions/0005-ai-is-knowledge-orchestra-is-work.md) — **this plan amends it** (D4).
-- [ADR 0009](../../../.ai/decisions/0009-local-app-sets-projects-up.md) — setup is the only writer into a project.
-- [ADR 0004](../../../.ai/decisions/0004-persian-and-english.md) — Persian text.
+- [`../../workflow.md`](../../../workflow.md) — gates; "a rule change reviews the old rules" (§6.3).
+- [ADR 0005](../../../../.ai/decisions/0005-ai-is-knowledge-orchestra-is-work.md) — **this plan amends it** (D4).
+- [ADR 0009](../../../../.ai/decisions/0009-local-app-sets-projects-up.md) — setup is the only writer into a project.
+- [ADR 0004](../../../../.ai/decisions/0004-persian-and-english.md) — Persian text.
 - `.ai/api/conventions.md`, `.ai/ui/conventions.md`.
 
 ## 4. Decisions already made

@@ -76,7 +76,7 @@ Model quality (جمع‌ها)، Runs board (ستون‌های زنده) و جد�
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): branch before the first edit; never commit/push/merge unless asked
+1. Follow [`../../workflow.md`](../../../workflow.md): branch before the first edit; never commit/push/merge unless asked
    in that message; one phase = one uncommitted diff.
 2. **The row DTO is the allow-list** (D3). Never Gridify's default mapper.
 3. Port, don't reinvent: read Project B's `Web/Src/01.Framework/Common.Framework/Paging/*` and
@@ -87,7 +87,7 @@ Model quality (جمع‌ها)، Runs board (ستون‌های زنده) و جد�
 ### Baseline
 
 `dotnet build` + `dotnet test` in `api/` (0 warnings); `typecheck`, `lint`, `test`, `build` in `ui/`. Record both
-counts; neither may drop. The baseline after plan 0014 is **313 api tests / 85 ui tests** ([`.ai/ci.md`](../../../.ai/ci.md)).
+counts; neither may drop. The baseline after plan 0014 is **313 api tests / 85 ui tests** ([`.ai/ci.md`](../../../../.ai/ci.md)).
 
 ## 1. Goal
 

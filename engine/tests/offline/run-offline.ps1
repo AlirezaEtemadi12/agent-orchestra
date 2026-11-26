@@ -3355,6 +3355,161 @@ try {
 }
 catch { Fail-Scenario 'T23' 'the plan phase count' ("exception: " + $_.Exception.Message) }
 
+# -------------------------------------- T24..T28: plans and plans/done/ (plan 0018)
+try {
+    . (Join-Path $Orch 'lib\plans.ps1')
+
+    # T24: plansDir inside one repo's work tree, so the move is a real `git mv`.
+    $ws = New-WorkSpace 'plans-done'
+    Edit-Config -Ws $ws -Change { param($cfg) Set-CfgProp $cfg 'plansDir' 'Agent/.orchestra/plans' }
+    $agent = Join-Path $ws 'Agent'
+    $plans = Join-Path $agent '.orchestra\plans'
+    New-Item -ItemType Directory -Force -Path (Join-Path $plans '0001-a'), (Join-Path $plans '0002-b') | Out-Null
+    Set-Content -LiteralPath (Join-Path $plans '0001-a\plan.md') -Encoding UTF8 -Value @'
+# Plan 0001 - The first plan
+
+**Status:** Done 2026-11-26
+**Created:** 2026-11-26
+**Branch:** `alireza/first`
+**Repos:** Agent
+
+See [x](../../x.md) and [top](#top).
+'@
+    Set-Content -LiteralPath (Join-Path $plans '0002-b\plan.md') -Encoding UTF8 -Value @'
+# Plan 0002 - The second plan
+
+**Status:** Draft
+**Created:** 2026-11-26
+'@
+    Set-Content -LiteralPath (Join-Path $plans 'README.md') -Encoding UTF8 -Value @'
+# Plans
+
+- [0001](0001-a/plan.md)
+'@
+    Set-Content -LiteralPath (Join-Path $agent '.orchestra\x.md') -Encoding UTF8 -Value '# x'
+    [void](& git -C $agent add -A 2>&1)
+    [void](& git -C $agent commit -q -m 'plans' 2>&1)
+
+    $r = Run-Orch -Ws $ws -Argv @('plans', 'file', '0001')
+    $movedPlan = Join-Path $plans 'done\0001-a\plan.md'
+    $readme = Get-Content -LiteralPath (Join-Path $plans 'README.md') -Raw -Encoding UTF8
+    $planText = Get-Content -LiteralPath $movedPlan -Raw -Encoding UTF8
+    $st = Get-GitText $agent @('status', '--porcelain')
+    $next = Get-NextPlanNumber $plans
+    Check 'T24' 'plans file moves a Done plan into done/, fixes links both ways and stages a rename' `
+        ($r.Code -eq 0 -and (Test-Path -LiteralPath $movedPlan) -and -not (Test-Path -LiteralPath (Join-Path $plans '0001-a')) `
+            -and $readme -match '\]\(done/0001-a/plan\.md\)' -and $planText -match '\]\(\.\./\.\./\.\./x\.md\)' `
+            -and $planText -match '\]\(#top\)' -and $st -match '(?m)^R\s+\.orchestra/plans/0001-a/plan\.md' -and $next -eq '0003') `
+        ("code=$($r.Code) next=$next status=$($st -replace "`n", ' / ')")
+
+    $r = Run-Orch -Ws $ws -Argv @('plans', 'file', '0002')
+    Check 'T25' 'plans file refuses a Draft plan and moves nothing' `
+        ($r.Code -ne 0 -and (Test-Path -LiteralPath (Join-Path $plans '0002-b\plan.md')) -and $r.Out -match 'not Done or Dropped') `
+        ("code=$($r.Code)")
+
+    # T26: a link that was already broken stays as broken as it was, and does not block the move.
+    $ws2 = New-WorkSpace 'plans-broken'
+    Edit-Config -Ws $ws2 -Change { param($cfg) Set-CfgProp $cfg 'plansDir' 'Agent/.orchestra/plans' }
+    $agent2 = Join-Path $ws2 'Agent'
+    $plans2 = Join-Path $agent2 '.orchestra\plans'
+    New-Item -ItemType Directory -Force -Path (Join-Path $plans2 '0001-a') | Out-Null
+    Set-Content -LiteralPath (Join-Path $plans2 '0001-a\plan.md') -Encoding UTF8 -Value @'
+# Plan 0001 - Broken links
+
+**Status:** Done 2026-11-26
+**Repos:** Agent
+
+See [gone](../../gone.md).
+'@
+    Set-Content -LiteralPath (Join-Path $plans2 'README.md') -Encoding UTF8 -Value @'
+# Plans
+
+- [missing](0001-a/nothing.md)
+'@
+    [void](& git -C $agent2 add -A 2>&1)
+    [void](& git -C $agent2 commit -q -m 'plans' 2>&1)
+
+    $r = Run-Orch -Ws $ws2 -Argv @('plans', 'file', '0001')
+    $plan2 = Get-Content -LiteralPath (Join-Path $plans2 'done\0001-a\plan.md') -Raw -Encoding UTF8
+    $readme2 = Get-Content -LiteralPath (Join-Path $plans2 'README.md') -Raw -Encoding UTF8
+    Check 'T26' 'a link broken before the move is rewritten to the new place and only counted' `
+        ($r.Code -eq 0 -and $r.Out -match 'already broken: 2' -and $plan2 -match '\]\(\.\./\.\./\.\./gone\.md\)' `
+            -and $readme2 -match '\]\(done/0001-a/nothing\.md\)' -and (Test-Path -LiteralPath (Join-Path $plans2 'done\0001-a\plan.md'))) `
+        ("code=$($r.Code) out=$($r.Out -replace "`n", ' | ')")
+
+    # T27: a Verified run whose branch is an ancestor of its base reads merged, not closed; and so does the
+    # same after the branch is deleted, from the merge commit's message.
+    $ws3 = New-WorkSpace 'plans-merged'
+    Edit-Config -Ws $ws3 -Change { param($cfg) Set-CfgProp $cfg 'plansDir' 'Agent/.orchestra/plans' }
+    $agent3 = Join-Path $ws3 'Agent'
+    $plans3 = Join-Path $agent3 '.orchestra\plans'
+    New-Item -ItemType Directory -Force -Path (Join-Path $plans3 '0001-a') | Out-Null
+    Set-Content -LiteralPath (Join-Path $plans3 '0001-a\plan.md') -Encoding UTF8 -Value @'
+# Plan 0001 - Merged
+
+**Status:** Verified
+**Created:** 2026-11-26
+**Branch:** `alireza/merged`
+**Repos:** Agent
+'@
+    [void](& git -C $agent3 add -A 2>&1)
+    [void](& git -C $agent3 commit -q -m 'plans' 2>&1)
+    $base = Get-GitText $agent3 @('rev-parse', 'HEAD')
+    [void](& git -C $agent3 checkout -q -b alireza/merged 2>&1)
+    Set-Content -LiteralPath (Join-Path $agent3 'done.txt') -Value 'done' -Encoding UTF8
+    [void](& git -C $agent3 add -A 2>&1)
+    [void](& git -C $agent3 commit -q -m 'work' 2>&1)
+    [void](& git -C $agent3 checkout -q work 2>&1)
+    [void](& git -C $agent3 merge -q --no-ff alireza/merged -m "Merge branch 'alireza/merged'" 2>&1)
+
+    $runDir = Join-Path $ws3 'runs\0001-a'
+    New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+    $task = [pscustomobject]@{
+        id        = '0001-a'
+        status    = 'Verified'
+        branch    = 'alireza/merged'
+        repos     = @('Agent')
+        repoState = [pscustomobject]@{ Agent = [pscustomobject]@{ baseSha = $base; baseBranch = 'work' } }
+    }
+    ($task | ConvertTo-Json -Depth 8) | Set-Content -LiteralPath (Join-Path $runDir 'task.json') -Encoding UTF8
+
+    $r = Run-Orch -Ws $ws3 -Argv @('plans')
+    $withBranch = $r.Out -match 'merged, not closed'
+    [void](& git -C $agent3 branch -D alireza/merged 2>&1)
+    $r2 = Run-Orch -Ws $ws3 -Argv @('plans')
+    Check 'T27' 'plans reads merged from the branch being an ancestor, then from the merge commit' `
+        ($r.Code -eq 0 -and $withBranch -and $r2.Out -match 'merged, not closed') `
+        ("first=$withBranch second=$($r2.Out -match 'merged, not closed')")
+
+    # T28: close finds a run's plan after it moved into plans/done/.
+    $ws4 = New-WorkSpace 'plans-close'
+    Edit-Config -Ws $ws4 -Change { param($cfg) Set-CfgProp $cfg 'plansDir' 'Agent/.orchestra/plans' }
+    $agent4 = Join-Path $ws4 'Agent'
+    $plans4 = Join-Path $agent4 '.orchestra\plans'
+    New-Item -ItemType Directory -Force -Path (Join-Path $plans4 '0003-c') | Out-Null
+    Set-Content -LiteralPath (Join-Path $plans4 '0003-c\plan.md') -Encoding UTF8 -Value @'
+# Plan 0003 - To close
+
+**Status:** Done 2026-11-26
+**Repos:** Agent
+**Branch:** `alireza/third`
+'@
+    [void](& git -C $agent4 add -A 2>&1)
+    [void](& git -C $agent4 commit -q -m 'plans' 2>&1)
+    [void](Invoke-New $ws4 'T28-001' 'Ui')
+    $tf = Join-Path $ws4 'runs\T28-001\task.json'
+    $st4 = Get-Content -LiteralPath $tf -Raw -Encoding UTF8 | ConvertFrom-Json
+    Set-CfgProp $st4 'planFile' (Join-Path $plans4 '0003-c\plan.md')
+    ($st4 | ConvertTo-Json -Depth 12) | Set-Content -LiteralPath $tf -Encoding UTF8
+
+    $r = Run-Orch -Ws $ws4 -Argv @('plans', 'file', '0003')
+    $r2 = Run-Orch -Ws $ws4 -Argv @('close', 'T28-001')
+    Check 'T28' 'close finds a run plan that moved into plans/done/' `
+        ($r.Code -eq 0 -and $r2.Code -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $ws4 'runs\T28-001'))) `
+        ("move=$($r.Code) close=$($r2.Code) out=$($r2.Out -replace "`n", ' | ')")
+}
+catch { Fail-Scenario 'T24' 'plans and the done/ folder' ("exception: " + $_.Exception.Message) }
+
 # ---------------------------------------------------------------- report
 Write-Host ''
 $script:results | Format-Table -AutoSize | Out-String -Width 400 | Write-Host

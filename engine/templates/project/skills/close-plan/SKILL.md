@@ -9,18 +9,18 @@ Read `.orchestra/orchestrator.json` for the repo names, their verify commands an
 this in order. **Ask nothing**: "close the plan" is already the owner's yes to all of it.
 
 1. **Find the plan.** By its number or slug. Without one, the only run whose status is `Verified`.
-2. **Check the run.** Read `runs/<id>/task.json`. When it is not `Verified`, run `run.ps1 verify <id>`
+2. **Read its state.** `run.ps1 plans`. `merged, not closed`: skip steps 3 and 4. If `run.ps1 plans` prints "this project
+   keeps its plans under each repo's name or has no plansDir", skip the move in step 5.
+3. **Check the run.** Read `runs/<id>/task.json`. When it is not `Verified`, run `run.ps1 verify <id>`
    once; if it is still not `Verified`, stop and report - that is a report, not a question.
-3. **Commit, per repo of `repoState`, in plan order.** Stage the exact paths. Where `plan.md` sits inside
-   that repo (a single-repo project), stage it too, with the `Approved`/`Running` Status the engine wrote,
-   so the tree is clean for the switch in step 4. Commit with: run id, the verdicts, the gate counts from
-   the logs.
-4. **Merge, per repo.** `git switch <baseBranch>`, then `git merge --no-ff <branch>`. On a conflict:
-   `git merge --abort`, stop, and report which repos merged and which did not.
-5. **Mark the plan Done.** Set the plan's Status line to
-   `Done <date> - run <id>, merged as <hash per repo> (not pushed)` and update its row in the plans README.
-   This happens on the base branch, after the merge, so `Done` lands on the base and not on the plan
-   branch. Commit it in the repo that holds `.orchestra/`.
+4. **Commit, then merge, per repo of `repoState`, in plan order.** Stage the exact paths. Where `plan.md` sits
+   inside that repo (a single-repo project), stage it too, with the `Approved`/`Running` Status the engine wrote.
+   Commit with: run id, the verdicts, the gate counts from the logs. Then `git switch <baseBranch>` and
+   `git merge --no-ff <branch>`. On a conflict: `git merge --abort`, stop, and report which repos merged.
+5. **Mark the plan Done and file it.** On the base branch: set the Status line to
+   `Done <date> - run <id>, merged as <hash per repo> (not pushed)`, update its row in the plans README, then
+   `run.ps1 plans file <NNNN>` (it moves the folder into `plans/done/` and fixes every link). If it reports a broken
+   link, fix that link by hand and run it again. Commit it in the repo that holds `.orchestra/`.
 6. **Delete branches.** `git branch -d <branch>` per repo. Also delete any other branch `--merged` lists
    whose plan is Done. Never `-D`, never a remote branch, never the current or base branch, never a stash.
 7. **Close the run.** `run.ps1 close <id>`.

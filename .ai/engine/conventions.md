@@ -66,7 +66,8 @@ tally, and never stop it on a timeout. Its count never drops (see [`.ai/ci.md`](
 - No token, no machine path, no personal path in an engine file. Paths come from the config; a secret
   comes from an environment variable named by the config.
 - The engine never commits, merges, pushes or deletes anything in a repo. `close` deletes only the run's
-  own folder and drafts under `runs/`.
+  own folder and drafts under `runs/`. The one exception is `plans file NNNN`: a `git mv` into `plans/done/`
+  plus the links it rewrites, staged with `git add` and never committed.
 
 ## History is not a rule
 
