@@ -69,7 +69,7 @@ contradicts this plan, see §8.
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): never commit/push/merge unless asked in that message; one
+1. Follow [`../../workflow.md`](../../../workflow.md): never commit/push/merge unless asked in that message; one
    phase = one uncommitted diff. The orchestrator creates the branch.
 2. Every new rule text below is given **verbatim**. Copy it; do not reword, shorten or "improve" it.
 3. Persian text appears only in §6.4 (two catalogue strings) and §6.2.6 (none). Copy it byte for byte.
@@ -106,10 +106,10 @@ Before the first edit, green and counted (record the counts in the phase-1 repor
 
 ## 3. Rules that apply
 
-- [`AGENTS.md`](../../../AGENTS.md) rules 2, 3, 4, 6.
-- [ADR 0002](../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md): the engine never depends on the dashboard.
-- [ADR 0009](../../../.ai/decisions/0009-local-app-sets-projects-up.md): Orchestra writes into a project only through setup.
-- [`workflow.md` → Rules about rules](../../workflow.md#rules-about-rules): §6.2.9 lists what this plan removes.
+- [`AGENTS.md`](../../../../AGENTS.md) rules 2, 3, 4, 6.
+- [ADR 0002](../../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md): the engine never depends on the dashboard.
+- [ADR 0009](../../../../.ai/decisions/0009-local-app-sets-projects-up.md): Orchestra writes into a project only through setup.
+- [`workflow.md` → Rules about rules](../../../workflow.md#rules-about-rules): §6.2.9 lists what this plan removes.
 - `.ai/ui/i18n.md`: Persian and English catalogues have the same keys; Persian copied from this plan.
 
 ## 4. Decisions already made
@@ -449,9 +449,9 @@ current):
 
   - **One repo, one branch.** `api/`, `ui/`, `engine/` and `scripts/` are one repository and one branch
     (`alireza/<topic>`), so a plan of this repo names no repos and carries no `**Repos:**` list
-    ([ADR 0001](../../../.ai/decisions/0001-one-repo-dotnet-nextjs-sqlite.md)).
+    ([ADR 0001](../../../../.ai/decisions/0001-one-repo-dotnet-nextjs-sqlite.md)).
   - **Plan files:** plans are folders, `.orchestra/plans/NNNN-<topic>/plan.md`
-    ([ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md)); plans 0001-0012 were flat files and live in
+    ([ADR 0010](../../../../.ai/decisions/0010-plan-is-a-folder.md)); plans 0001-0012 were flat files and live in
     git history only.
   - **Which engine runs.** `.orchestra/run.ps1` runs the engine at `enginePath` in
     `.orchestra/orchestrator.local.json` - the published copy under `dist/`. To run this checkout's own engine:
@@ -464,7 +464,7 @@ current):
   ## This repository
 
   Plans 0001-0012 were flat files and live in git history only; plans from 0013 are folders
-  ([ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md)). `.orchestra/run.ps1` runs the published engine
+  ([ADR 0010](../../../../.ai/decisions/0010-plan-is-a-folder.md)). `.orchestra/run.ps1` runs the published engine
   at `enginePath` (`.orchestra/orchestrator.local.json`).
   ```
 

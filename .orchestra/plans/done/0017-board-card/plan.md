@@ -57,7 +57,7 @@ fire-and-forget بررسی نمی‌شود (کارت فقط دیگر به آن �
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): never commit/push/merge unless asked in that message.
+1. Follow [`../../workflow.md`](../../../workflow.md): never commit/push/merge unless asked in that message.
 2. Persian and English strings are in §6.3.3, **verbatim**. Copy them byte for byte; never retype, never translate.
 3. Every number on the card goes through `useAppFormatter()` (`ui/src/lib/i18n/formatter.ts`); a number inside a
    message is passed as an already formatted string (`.ai/ui/i18n.md`).
@@ -81,9 +81,9 @@ were lost for 0010 and 0015.
 
 ## 3. Rules that apply
 
-- [ADR 0002](../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md): additive event fields; the engine never waits for the dashboard.
+- [ADR 0002](../../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md): additive event fields; the engine never waits for the dashboard.
 - `.ai/ui/design.md` (tokens only, `tabular-nums` for numbers), `.ai/ui/i18n.md` (catalogues, formatter, logical properties).
-- [ADR 0004](../../../.ai/decisions/0004-persian-and-english.md) and AGENTS.md rule 6.
+- [ADR 0004](../../../../.ai/decisions/0004-persian-and-english.md) and AGENTS.md rule 6.
 
 ## 4. Decisions already made
 
