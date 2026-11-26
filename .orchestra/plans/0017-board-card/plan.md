@@ -1,7 +1,7 @@
 # Plan 0017 — Board card: project first, plan second, a step strip and a progress bar; a closed card shows only its outcome
 
-**Status:** Draft
-**Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** —
+**Status:** Done 2026-11-26 — implemented by hand (no run), committed as `9e46480`, merged as `61e7176` (not pushed)
+**Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** 2026-11-26
 **Preview:** [`preview.html`](preview.html) — approved by the owner in the chat on 2026-11-26; Latin digits as in The89Group
 **Run:** —
 **Planned by:** Claude Sonnet 5.5, 2026-11-26 (review fixes); first written by Claude Opus 5.5, 2026-11-26. **Executor:** another agent, ideally a cheaper model.
