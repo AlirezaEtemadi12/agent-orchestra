@@ -25,6 +25,27 @@ export const boardFa = {
     "Violation": "ناموفق",
     "interrupted": "متوقف‌شده"
   },
+  "activity": {
+    "review": "در بازبینی",
+    "readback": "بازخوانی",
+    "implement": "پیاده‌سازی",
+    "verify": "وارسی",
+    "queued": "در صف"
+  },
+  "step": {
+    "review": "مرور",
+    "readback": "read-back",
+    "phaseOf": "فاز {phase} از {count}",
+    "verify": "verify"
+  },
+  "progress": {
+    "percent": "حدود {value}",
+    "noHistory": "هنوز سابقه‌ای نیست",
+    "over": "{time} بیشتر از معمول",
+    "ofTypical": "{elapsed} از حدود {typical}"
+  },
+  "closed": "بسته شد",
+  "totalTime": "مدت کل {time}",
   "elapsed": "زمان سپری‌شده",
   "lastLine": "آخرین خط",
   "empty": "در ۲۴ ساعت گذشته هیچ runی رویدادی نداشته است."

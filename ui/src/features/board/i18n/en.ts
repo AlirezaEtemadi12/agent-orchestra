@@ -25,6 +25,27 @@ export const boardEn = {
     "Violation": "Failed",
     "interrupted": "Interrupted"
   },
+  "activity": {
+    "review": "Reviewing",
+    "readback": "Reading back",
+    "implement": "Implementing",
+    "verify": "Verifying",
+    "queued": "Queued"
+  },
+  "step": {
+    "review": "Review",
+    "readback": "Read-back",
+    "phaseOf": "Phase {phase} of {count}",
+    "verify": "Verify"
+  },
+  "progress": {
+    "percent": "~{value}",
+    "noHistory": "No history yet",
+    "over": "{time} over typical",
+    "ofTypical": "{elapsed} of ~{typical}"
+  },
+  "closed": "Closed",
+  "totalTime": "{time} in all",
   "elapsed": "Elapsed",
   "lastLine": "Latest line",
   "empty": "No run had an event in the last 24 hours."

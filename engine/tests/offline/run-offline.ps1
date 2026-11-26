@@ -3334,6 +3334,27 @@ try {
 }
 catch { Fail-Scenario 'T22' 'the fix round prompt' ("exception: " + $_.Exception.Message) }
 
+# ------------------------------------------------ T23: the plan's phase count (plan 0017 D2)
+try {
+    . (Join-Path $Orch 'lib\gates.ps1')
+    $text = @'
+### Phase 1 - a
+### 6.2 Phase 2 - b
+**Phase 3 - c.**
+### Phase 3 - c
+'@
+    $count = Get-PlanPhaseCount $text
+    $none = Get-PlanPhaseCount "no phases here`n## Goal"
+
+    $ws = New-WorkSpace 'phase-count'
+    [void](Invoke-New $ws 'T23-001' 'Ui')
+    $s = Get-State $ws 'T23-001'
+    Check 'T23' 'the phase count of the plan is read once and rides task.json' `
+        ($count -eq 3 -and $none -eq 0 -and [int]$s.phaseCount -eq 2) `
+        ("count=$count none=$none state=$($s.phaseCount)")
+}
+catch { Fail-Scenario 'T23' 'the plan phase count' ("exception: " + $_.Exception.Message) }
+
 # ---------------------------------------------------------------- report
 Write-Host ''
 $script:results | Format-Table -AutoSize | Out-String -Width 400 | Write-Host

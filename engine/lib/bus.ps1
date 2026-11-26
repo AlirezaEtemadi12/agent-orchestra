@@ -70,7 +70,9 @@ function Save-TaskState {
     if ($State.PSObject.Properties['updatedAt']) { $State.updatedAt = (Get-Date).ToString('s') }
     ($State | ConvertTo-Json -Depth 12) | Set-Content -LiteralPath $file -Encoding UTF8
     if ($before -and $before -ne [string]$State.status -and (Get-Command Send-OrchestraEvent -ErrorAction SilentlyContinue)) {
-        Send-OrchestraEvent -Ctx $Ctx -State $State -Kind 'status' -Data ([ordered]@{ from = $before; to = [string]$State.status })
+        # Plan 0017 D2: the phase count of the plan version this run holds travels with every status event.
+        $phases = $(if ($State.PSObject.Properties['phaseCount']) { [int]$State.phaseCount } else { $null })
+        Send-OrchestraEvent -Ctx $Ctx -State $State -Kind 'status' -Data ([ordered]@{ from = $before; to = [string]$State.status; phases = $phases })
     }
 }
 

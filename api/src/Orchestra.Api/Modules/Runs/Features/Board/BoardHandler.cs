@@ -61,7 +61,10 @@ public sealed class BoardHandler(
 
         foreach (var group in groups)
         {
-            cards.AddRange(ToCards(group.Key.ProjectId, group.Key.TaskId, [.. group], runs, now));
+            // Plan 0017 D1: the card's first row is the project's display name, never its id.
+            var projectName = registry.Find(group.Key.ProjectId)?.Name ?? group.Key.ProjectId;
+
+            cards.AddRange(ToCards(group.Key.ProjectId, projectName, group.Key.TaskId, [.. group], runs, now));
         }
 
         var lanes = new BoardLanesDto(
@@ -87,6 +90,7 @@ public sealed class BoardHandler(
     /// so a closed run and the new run reusing its id keep a card each.</summary>
     private static List<Card> ToCards(
         string projectId,
+        string projectName,
         string taskId,
         List<RunEventEntity> events,
         List<RunEntity> runs,
@@ -106,7 +110,7 @@ public sealed class BoardHandler(
             return [];
         }
 
-        return [.. instances.Select(instance => ToCard(projectId, taskId, instance, now))];
+        return [.. instances.Select(instance => ToCard(projectId, projectName, taskId, instance, now))];
     }
 
     /// <summary>A new instance starts at every <c>run.created</c> but the first one of the current instance;
@@ -178,7 +182,12 @@ public sealed class BoardHandler(
         return 0;
     }
 
-    private static Card ToCard(string projectId, string taskId, RunInstance instance, DateTime now)
+    private static Card ToCard(
+        string projectId,
+        string projectName,
+        string taskId,
+        RunInstance instance,
+        DateTime now)
     {
         var events = instance.Events;
         var run = instance.Run;
@@ -203,6 +212,10 @@ public sealed class BoardHandler(
         string? poolKind = null;
         // D12: one chip per repo of the plan, from the last status/progress event that names one.
         var repos = new List<BoardRepoDto>();
+        // Plan 0017 D2/D7: the plan's phase count rides every status event; a phase counts as done when its
+        // newest implement history event says PASS.
+        int? phaseCount = null;
+        var verdicts = new Dictionary<string, string>(StringComparer.Ordinal);
 
         foreach (var item in events)
         {
@@ -234,6 +247,7 @@ public sealed class BoardHandler(
 
                 case EventKinds.Status:
                     status = data.Text("to") ?? status;
+                    phaseCount = data.Int("phases") ?? phaseCount;
                     break;
 
                 case EventKinds.Progress:
@@ -246,6 +260,13 @@ public sealed class BoardHandler(
                     if (data.Text("event") == "verify")
                     {
                         verifyVerdict = data.Text("verdict");
+                    }
+
+                    if (data.Text("event") == "implement"
+                        && data.Text("phase") is { } phaseKey
+                        && data.Text("verdict") is { } phaseVerdict)
+                    {
+                        verdicts[phaseKey] = phaseVerdict;
                     }
 
                     break;
@@ -290,6 +311,25 @@ public sealed class BoardHandler(
             ? "Reviewing"
             : status;
 
+        var waitingFor = WaitingFor(closed, status, historyVerdict, verifyVerdict, progress, poolKind);
+        var lane = LaneOf(status, waitingFor, last.At, closed, now);
+
+        // Plan 0017 D4: the activity is the role of the newest progress event, only while it runs or waits.
+        var activity = lane == "running" ? ActivityOf(progress?.Text("role"), progress?.Text("state")) : null;
+        var queued = activity is not null
+            && (progress?.Text("state") == "queued" || waitingFor == "pool");
+        var phase = activity == "implement" && int.TryParse(progress?.Text("phase"), out var phaseNumber)
+            ? phaseNumber
+            : (int?)null;
+        // Plan 0017 D6: a card in Done (closed or verified) keeps only its outcome.
+        var settled = lane == "done";
+        long? hopElapsed = null;
+
+        if (activity is not null && long.TryParse(progress?.Text("elapsedSec"), out var elapsedSeconds))
+        {
+            hopElapsed = elapsedSeconds;
+        }
+
         var card = new BoardCardDto(
             projectId,
             run?.RunKey,
@@ -297,17 +337,43 @@ public sealed class BoardHandler(
             label,
             run?.PlanNumber ?? number,
             run?.PlanTitle ?? title,
-            progress?.Text("phase") ?? progress?.Text("state"),
-            progress?.Text("model"),
+            settled ? null : progress?.Text("phase") ?? progress?.Text("state"),
+            settled ? null : progress?.Text("model"),
             startedAt,
             elapsed,
-            progress?.Text("lastLine"),
-            WaitingFor(closed, status, historyVerdict, verifyVerdict, progress, poolKind),
+            settled ? null : progress?.Text("lastLine"),
+            waitingFor,
             progress?.Text("pool") ?? pool?.Text("pool"),
             progress?.Text("heldBy") ?? pool?.Text("heldBy"),
-            repos);
+            repos,
+            projectName,
+            activity,
+            queued,
+            phase,
+            phaseCount,
+            verdicts.Count(entry => entry.Value == "PASS"),
+            hopElapsed,
+            activity is null ? null : progress?.Child("estimate").Int("typicalSec"));
 
-        return new Card(card, LaneOf(status, card.WaitingFor, last.At, closed, now), last.At);
+        return new Card(card, lane, last.At);
+    }
+
+    /// <summary>Plan 0017 D4: the role of the running (or pool-waiting) hop, as the card's activity.</summary>
+    private static string? ActivityOf(string? role, string? state)
+    {
+        if (state is not ("running" or "queued"))
+        {
+            return null;
+        }
+
+        return role switch
+        {
+            "plan-reviewer" => "review",
+            "readback" => "readback",
+            "implementer" => "implement",
+            "verifier" => "verify",
+            _ => null,
+        };
     }
 
     /// <summary>Why the owner is needed (plan §6.2). <c>pool</c> is a wait, not a question, so it never

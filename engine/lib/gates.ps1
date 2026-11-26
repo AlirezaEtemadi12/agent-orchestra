@@ -354,6 +354,14 @@ function Get-PhaseRepo {
     return $list[0]
 }
 
+function Get-PlanPhaseCount {
+    # Plan 0017 D2: the distinct phase numbers of a plan, whatever the heading style -
+    # "### Phase 2 — Ui", "### 6.2 Phase 2 — UI" or "**Phase 2 — Rules.**". 0 when none.
+    param([string]$PlanText)
+    $rx = [regex]'(?m)^\s*(?:#{2,4}\s*(?:[0-9.]+\s+)?|\*\*)Phase\s+([0-9]+)\b'
+    return @($rx.Matches([string]$PlanText) | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique).Count
+}
+
 function Get-RepoRunState {
     # D5: what this run recorded for one repo the first time it touched it; $null when it has not.
     param($State, [string]$Repo)

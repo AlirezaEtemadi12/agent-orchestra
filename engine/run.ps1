@@ -259,6 +259,8 @@ function Add-PlanVersion {
     param($Ctx, $State, [string]$PlanText, [string]$Adapter, [string]$Model, [string]$Family)
     $round = [int]$State.round + 1
     Set-Prop $State 'round' $round
+    # Plan 0017 D2: the card's strip needs the plan's phase count; it rides every status event.
+    Set-Prop $State 'phaseCount' (Get-PlanPhaseCount $PlanText)
     $planFile = Save-Artifact -Ctx $Ctx -TaskId $State.id -Name "plan.v$round" -Content $PlanText
     Save-Outbox -Ctx $Ctx -TaskId $State.id -Role 'planner' -Name 'plan' -Content $PlanText | Out-Null
     $pv = Get-Verdict $PlanText

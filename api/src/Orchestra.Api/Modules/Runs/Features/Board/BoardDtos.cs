@@ -30,4 +30,15 @@ public sealed record BoardCardDto(
     string? WaitingFor,
     string? Pool,
     string? HeldBy,
-    IReadOnlyList<BoardRepoDto> Repos);
+    IReadOnlyList<BoardRepoDto> Repos,
+    string ProjectName,
+    // Plan 0017: what the card's strip and bar need. Activity is review, readback, implement or verify (the role
+    // of the running or waiting hop) and is null when no hop runs or the card is not running; Queued is true while
+    // that hop waits for a pool slot.
+    string? Activity,
+    bool Queued,
+    int? Phase,
+    int? PhaseCount,
+    int PhasesDone,
+    long? HopElapsedSec,
+    long? TypicalSec);

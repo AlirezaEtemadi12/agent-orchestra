@@ -272,6 +272,112 @@ public sealed class BoardTests : IDisposable
         card.PlanTitle.Should().Be("Gridify tables");
     }
 
+    [Fact]
+    public async Task A_card_names_its_project_by_its_display_name()
+    {
+        _fixture.AddProject();
+        _fixture.AddEvent(EventKinds.Status, Data(("to", "Implementing")), _fixture.Now.AddMinutes(-2));
+
+        var card = (await BoardAsync()).Lanes.Running.Should().ContainSingle().Subject;
+
+        card.ProjectName.Should().Be("Live project");
+    }
+
+    [Fact]
+    public async Task An_implement_hop_carries_the_phase_the_count_the_progress_and_the_typical_time()
+    {
+        _fixture.AddEvent(
+            EventKinds.Status,
+            Data(("from", "Approved"), ("to", "Implementing"), ("phases", 3)),
+            _fixture.Now.AddHours(-1));
+        _fixture.AddEvent(
+            EventKinds.History,
+            Data(("event", "implement"), ("phase", "1"), ("verdict", "PASS")),
+            _fixture.Now.AddMinutes(-40),
+            seq: 2);
+        _fixture.AddEvent(
+            EventKinds.Progress,
+            Data(
+                ("role", "implementer"),
+                ("state", "running"),
+                ("phase", 2),
+                ("elapsedSec", 600),
+                ("estimate", new Dictionary<string, object?> { ["typicalSec"] = 1200 })),
+            _fixture.Now.AddMinutes(-1),
+            seq: 3);
+
+        var card = (await BoardAsync()).Lanes.Running.Should().ContainSingle().Subject;
+
+        card.Activity.Should().Be("implement");
+        card.Phase.Should().Be(2);
+        card.PhaseCount.Should().Be(3);
+        card.PhasesDone.Should().Be(1);
+        card.Queued.Should().BeFalse();
+        card.HopElapsedSec.Should().Be(600);
+        card.TypicalSec.Should().Be(1200);
+    }
+
+    [Fact]
+    public async Task A_closed_card_keeps_only_its_outcome()
+    {
+        _fixture.AddEvent(
+            EventKinds.Progress,
+            Data(("role", "implementer"), ("state", "running"), ("phase", 2), ("model", "opencode:glm-5.3"), ("lastLine", "reading src")),
+            _fixture.Now.AddHours(-3));
+        _fixture.AddEvent(EventKinds.RunClosed, Data(("status", "Verified")), _fixture.Now.AddHours(-2), seq: 2);
+
+        var card = (await BoardAsync()).Lanes.Done.Should().ContainSingle().Subject;
+
+        card.Stage.Should().BeNull();
+        card.Model.Should().BeNull();
+        card.LastLine.Should().BeNull();
+        card.Activity.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_progress_without_a_typical_time_has_none()
+    {
+        _fixture.AddEvent(
+            EventKinds.Progress,
+            Data(
+                ("role", "verifier"),
+                ("state", "running"),
+                ("elapsedSec", 300),
+                ("estimate", new Dictionary<string, object?> { ["typicalSec"] = null })),
+            _fixture.Now.AddMinutes(-1));
+
+        var card = (await BoardAsync()).Lanes.Running.Should().ContainSingle().Subject;
+
+        card.Activity.Should().Be("verify");
+        card.HopElapsedSec.Should().Be(300);
+        card.TypicalSec.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_queued_readback_is_queued_and_a_finished_hop_is_no_activity()
+    {
+        _fixture.AddEvent(
+            EventKinds.Progress,
+            Data(("role", "readback"), ("state", "queued")),
+            _fixture.Now.AddMinutes(-5));
+
+        var queued = (await BoardAsync()).Lanes.Running.Should().ContainSingle().Subject;
+
+        queued.Activity.Should().Be("readback");
+        queued.Queued.Should().BeTrue();
+
+        _fixture.AddEvent(
+            EventKinds.Progress,
+            Data(("role", "readback"), ("state", "done")),
+            _fixture.Now.AddMinutes(-1),
+            seq: 2);
+
+        var finished = (await BoardAsync()).Lanes.Running.Should().ContainSingle().Subject;
+
+        finished.Activity.Should().BeNull();
+        finished.Queued.Should().BeFalse();
+    }
+
     private async Task<BoardDto> BoardAsync()
     {
         var (board, error) = await _fixture.Board.HandleAsync(null, CancellationToken.None);
