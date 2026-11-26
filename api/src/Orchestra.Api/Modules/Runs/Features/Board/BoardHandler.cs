@@ -192,7 +192,8 @@ public sealed class BoardHandler(
         var closedByEvent = events
             .Where((item, index) => item.Kind == EventKinds.RunClosed && (created < 0 || index > created))
             .LastOrDefault();
-        var closed = closedByEvent is not null || (run?.ClosedAt is not null && run.CreatedAt >= first.At);
+        // The ledger stamps CreatedAt to the second, the first event to the tick: allow that second.
+        var closed = closedByEvent is not null || (run?.ClosedAt is not null && run.CreatedAt >= first.At.AddSeconds(-1));
 
         var status = run?.Status ?? string.Empty;
         string? historyVerdict = null;
