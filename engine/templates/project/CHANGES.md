@@ -30,3 +30,14 @@ Bring this project's `.orchestra/workflow.md` and `.orchestra/plans/TEMPLATE.md`
    approving or implementing, or to stop on an implementer's question.
 
 Show the diff; do not commit.
+
+## 2 - finished plans move to plans/done/ (Orchestra plan 0018, 2026-11-26)
+
+1. In `.orchestra/plans/README.md`, replace what it says about a plan staying where it is (no `done/` folder) with:
+   an open plan lives in `NNNN-<topic>/`; a Done or Dropped one in `done/NNNN-<topic>/`, moved there by
+   `run.ps1 plans file NNNN` when it is closed, and the engine fixes every link to and from it; `run.ps1 plans`
+   lists the open ones with their state from git.
+2. Run `.orchestra/run.ps1 plans`. If it prints "this project keeps its plans under each repo's name or has no plansDir",
+   list the plans as before (`.orchestra/plans/*/plan.md`) and skip the rest of this step. For every line `done, not filed`, run `.orchestra/run.ps1 plans file NNNN`. If one
+   reports a broken link, fix that link by hand and run it again.
+3. Show the diff and the moves; do not commit.

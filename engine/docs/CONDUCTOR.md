@@ -103,8 +103,9 @@ without `-Retry` skips the automatic hops until the answer is stored.
    result and the owner's post-implementation checklist; the    repo's `TEMPLATE.md` says what each carries). Write the draft to
    `.orchestra/runs/_drafts/<taskId>.plan.md` — never inside a repo you are not implementing — then copy
    it, unchanged, to its home: `.orchestra/plans/<Repo>/NNNN-topic.md` (slug filing:
-   `.orchestra/plans/<Repo>/<slug>.md`), with the plan's `**Status:**` line in its header. That one file
-   stays there for the plan's whole life; closing the plan changes only its `Status:` line. A project
+   `.orchestra/plans/<Repo>/<slug>.md`), with the plan's `**Status:**` line in its header. Closing the plan
+   changes its `Status:` line; `run.ps1 plans file NNNN` then moves the folder into `plans/done/` and fixes
+   every link to and from it - staged, never committed. A project
    without `plansDir` in its `orchestrator.json` keeps today's shape: the plan is written into
    `<repo>/.ai/plans/` and filed into `<repo>/.ai/plans/done/` at close.
 

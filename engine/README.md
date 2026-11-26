@@ -31,8 +31,8 @@ Each project keeps:
 ├── workflow.md                ← the gates, one file for the whole workspace (plan 0007 D7)
 ├── roles/<Repo>/              ← that repo's role files and its README index (D2)
 ├── prompts/<Repo>/            ← that repo's stage prompts (D2)
-├── plans/NNNN-<topic>/        ← one folder per plan (plan.md, preview.html, evidence/); README.md and
-│                                TEMPLATE.md at the root
+├── plans/NNNN-<topic>/        ← one folder per open plan (plan.md, preview.html, evidence/); a finished
+│                                one moves to plans/done/NNNN-<topic>/; README.md and TEMPLATE.md at the root
 ├── ideas/  research/
 ├── skills/<name>/SKILL.md     ← orchestrate, close-plan, pick-plan (pointers in .claude/skills/)
 └── runs/                      ← run state (git-ignored)
@@ -63,9 +63,11 @@ reads it only when the project's `orchestrator.json` names a `profile` (plan 000
 ## Plans and their folder (plan 0007)
 
 With `plansDir` set, a plan is written once into `<plansDir>/NNNN-topic.md` (slug filing:
-`<slug>.md`) and stays there; `close` looks for it there, by number or by slug, and accepts it only
-when its header's `Status:` line says `Done` (`**Status:** Done`, `Status: **Done**` and an unbolded
-`Status: Done` all count). Without `plansDir` nothing changes: the plan is filed into the repo's
+`<slug>.md`), or as a folder from plan 0013 on; `close` looks for it there, by number or by slug, and accepts
+it only when its header's `Status:` line says `Done` (`**Status:** Done`, `Status: **Done**` and an unbolded
+`Status: Done` all count). Plan 0018: `run.ps1 plans file NNNN` moves a Done or Dropped plan folder into
+`<plansDir>/done/` with a staged `git mv` and rewrites every link to and from it; `close` finds it there too.
+Without `plansDir` nothing changes: the plan is filed into the repo's
 `plansDoneDir` (`.ai/plans/done` by default) and that file is what `close` checks.
 
 ## Profiles (plan 0006)

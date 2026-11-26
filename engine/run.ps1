@@ -57,6 +57,10 @@ USAGE
                                               it refreshes that repo (AST only, no LLM, no model call)
   run.ps1 pools                               FREE: the quota pools - tier, slots in use, who holds one,
                                               and until when a rate-limited pool is cooling down
+  run.ps1 plans                               FREE: the open plans and their state from git and runs
+                                              (no model); finished ones are listed as done, not filed
+  run.ps1 plans file <NNNN>                   FREE: move a Done/Dropped plan into plans/done/ and fix
+                                              every link to and from it (staged, never committed)
   run.ps1 new <taskId> <repo> "<task>"        gate 1+2: auto planner, review, auto-revise (capped), read-back
   run.ps1 new <taskId> <repo> "<task>" -PlanFile plan.md [-PlanFamily claude-opus] [-AutoRevise]
                                               conductor mode: your plan enters at gate 2; FINDINGS stop
@@ -108,7 +112,8 @@ STATES
 
 NOTES
   - Nothing in a repo is ever committed, merged or deleted by this tool. You close by hand; then
-    `close` deletes only the run's own working files under runs/.
+    `close` deletes only the run's own working files under runs/. The one move it makes is
+    `plans file NNNN`: a `git mv` into plans/done/ plus the edited links, staged and never committed.
   - plan-reviewer must be a different model family than the plan's author (enforced at run time).
   - Quota pools: every hop takes a slot of its pool (named by `pool`, else its adapter) before it calls
     a model, and holds it for the call and its retries. Two runs on one pool run one after the other and
@@ -202,6 +207,66 @@ function Cmd-Pools {
         elseif ($r.Max -le 0) { Write-Host ("{0}: maxConcurrent 0 - runs may call it at the same time." -f $r.Pool) -ForegroundColor DarkGray }
         elseif ($r.Used -ge $r.Max) { Write-Host ("{0}: full - a run that needs it waits (or takes the next hop, with whenBusy next)." -f $r.Pool) -ForegroundColor Yellow }
     }
+}
+
+function Get-PlanTitleCut {
+    param([string]$Title)
+    if (-not $Title) { return '' }
+    if ($Title.Length -le 44) { return $Title }
+    return ($Title.Substring(0, 43) + [string][char]0x2026)
+}
+
+function Cmd-Plans {
+    # Plan 0018 D8/D2: `plans` lists the open plans with one state each, read from the runs and git;
+    # `plans file NNNN` moves a Done or Dropped plan folder into plans/done/ and fixes every link. Free.
+    param($Ctx, [string]$Sub, [string]$Number)
+    if ($Sub -eq 'file') {
+        if (-not $Number) { throw 'usage: run.ps1 plans file <NNNN>' }
+        $move = Move-PlanToDone -Ctx $Ctx -Number $Number
+        foreach ($line in @($move.Broken)) { Write-Host ("broken  " + $line) -ForegroundColor Red }
+        if ($move.Broken.Count) { throw "$($move.Broken.Count) link(s) would not resolve after the move; nothing was changed" }
+
+        $rel = { param([string]$p) $p.Substring($Ctx.Root.Length).TrimStart('\', '/') -replace '\\', '/' }
+        Write-Host ("moved   {0}  ->  {1}" -f (& $rel $move.Old), (& $rel $move.New)) -ForegroundColor Green
+        Write-Host ("links   inside the plan: {0} fixed" -f $move.Inside)
+        $files = (@($move.IncomingFiles) | ForEach-Object { & $rel $_ }) -join ', '
+        Write-Host ("links   pointing at it: {0} fixed ({1})" -f $move.Incoming, $files)
+        Write-Host ("links   left broken: {0}" -f $move.Broken.Count)
+        Write-Host ("already broken: {0}" -f $move.AlreadyBroken)
+        if ($move.Staged) { Write-Host 'staged  git mv + the edited files (not committed)' -ForegroundColor DarkGray }
+        else { Write-Host 'moved, not staged (no git)' -ForegroundColor DarkGray }
+        return
+    }
+
+    $plansDir = Get-PlansDir $Ctx
+    if (-not $plansDir) {
+        Write-Host "this project keeps its plans under each repo's name or has no plansDir" -ForegroundColor Yellow
+        return
+    }
+
+    $folders = Get-PlanFolders $plansDir
+    $rows = @()
+    $unfiled = @()
+    foreach ($plan in @($folders.Open)) {
+        $h = Read-PlanHeader $plan
+        if (@('Done', 'Dropped') -contains $h.Status) { $unfiled += $h; continue }
+        $rows += [pscustomobject]@{
+            Number = $h.Number
+            Title  = (Get-PlanTitleCut $h.Title)
+            Header = $h.Status
+            State  = (Get-PlanState -Ctx $Ctx -Header $h)
+        }
+    }
+
+    $rows = @($rows | Sort-Object -Property @{ Expression = { [int]$_.Number } } -Descending)
+    Write-Host (' {0,-5} {1,-44} {2,-9} {3}' -f '#', 'Plan', 'Header', 'From git') -ForegroundColor DarkGray
+    foreach ($r in $rows) {
+        Write-Host (' {0,-5} {1,-44} {2,-9} {3}' -f $r.Number, $r.Title, $r.Header, $r.State)
+    }
+    foreach ($h in @($unfiled | Sort-Object -Property Number -Descending)) {
+        Write-Host (' {0}  {1}  {2}  done, not filed -> plans file {0}' -f $h.Number, (Get-PlanTitleCut $h.Title), $h.Status) -ForegroundColor Yellow
+    }
+    Write-Host (((' ' * 62) + "($(@($folders.Done).Count) plans in done/)")) -ForegroundColor DarkGray
 }
 
 function Cmd-Health {
@@ -1680,10 +1745,15 @@ function Cmd-Close {
         # A plan file that is not Done yet never decides this: the plansDir / done-folder search below
         # still runs, so an older project closes exactly as it did.
         $ownPlan = if ($state.PSObject.Properties['planFile']) { [string]$state.planFile } else { '' }
+        if ($ownPlan -and -not (Test-Path -LiteralPath $ownPlan)) {
+            # Plan 0018 D10: a finished plan lives in plans/done/<folder>/plan.md.
+            $movedPlan = Join-Path (Join-Path (Split-Path -Parent (Split-Path -Parent $ownPlan)) 'done') (Join-Path (Split-Path -Leaf (Split-Path -Parent $ownPlan)) 'plan.md')
+            if (Test-Path -LiteralPath $movedPlan) { $ownPlan = $movedPlan }
+        }
         if ($ownPlan -and (Test-Path -LiteralPath $ownPlan) -and (Test-PlanDone $ownPlan)) { $planFiling = 'file' }
-        # Plan 0007 D3: a project that sets a top-level `plansDir` keeps every plan of a repo in one folder
-        # for its whole life, and `**Status:** Done` is what files it - there is no done/ folder. Without
-        # `plansDir` the switch below is today's code, unchanged.
+        # Plan 0007 D3 / plan 0018: a project that sets a top-level `plansDir` keeps its plans in one folder,
+        # and `**Status:** Done` is what files one; a finished plan sits in `<plansDir>/done/<folder>/`.
+        # Without `plansDir` the switch below is today's code, unchanged.
         $planDir = $null
         $plansDirProp = $Ctx.Config.PSObject.Properties['plansDir']
         if ($planFiling -eq 'file') {
@@ -2117,6 +2187,7 @@ try {
         'agents'    { Cmd-Agents -Ctx $ctx }
         'graph'     { Cmd-Graph -Ctx $ctx -Repo $Arg1 -Check:$Check }
         'pools'     { Cmd-Pools -Ctx $ctx }
+        'plans'     { Cmd-Plans -Ctx $ctx -Sub $Arg1 -Number $Arg2 }
         'health'    { exit (Cmd-Health -Ctx $ctx -TimeoutSec ([int]$ctx.Config.preflight.timeoutSec)) }
         'new'       { Cmd-New -Ctx $ctx -TaskId $Arg1 -Repo $Arg2 -TaskText $Arg3 -PlanFile $PlanFile -PlanFamily $PlanFamily -AutoRevise:$AutoRevise -NoReadBack:$NoReadBack -DryRun:$DryRun }
         'revise'    { Cmd-Revise -Ctx $ctx -TaskId $Arg1 -Notes $Arg2 -PlanFile $PlanFile -NoReadBack:$NoReadBack -Retry:$Retry }

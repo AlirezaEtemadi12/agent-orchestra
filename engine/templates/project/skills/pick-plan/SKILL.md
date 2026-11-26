@@ -7,10 +7,10 @@ description: List the open plans with their state, let the owner pick one, and c
 
 Triggers: "plans", «پلن‌ها», "pick a plan", "what's open".
 
-1. **Read the plans.** Every `.orchestra/plans/*/plan.md` and every flat `.orchestra/plans/*.md` whose
-   header Status is not `Done` and not `Dropped`. Skip `README.md` and `TEMPLATE.md`.
-2. **Show one numbered table**, newest number first: number, title, Status, Repos (the header's
-   `**Repos:**` line), and the run's status from `runs/<id>/task.json` when a run exists for that id.
+1. **Read the plans.** `run.ps1 plans` - the open plans, each with its state from git and its run. If it prints "this
+   project keeps its plans under each repo's name or has no plansDir", list the plans as before (`.orchestra/plans/*/plan.md`).
+2. **Show its table** as it prints it, and the `merged, not closed` and `done, not filed` lines first, each with
+   "say: close the plan NNNN".
 3. **Wait for one number.** Then act by the run's state:
 
    | State | What to do |
@@ -23,6 +23,7 @@ Triggers: "plans", «پلن‌ها», "pick a plan", "what's open".
    | `Implemented` with every phase done | `verify <id>` |
    | `VerifyFailed` | the fix round of `skills/orchestrate/SKILL.md` step 6 |
    | `Verified` | say "close the plan" |
+   | `merged, not closed` | say "close the plan NNNN" (close-plan skips the merge) |
 
 4. **Go on, never close.** Once the owner picks, the run continues as `skills/orchestrate/SKILL.md` says. This
    skill never commits, merges or pushes. Every command it runs and every argument is in `run.ps1 help`.

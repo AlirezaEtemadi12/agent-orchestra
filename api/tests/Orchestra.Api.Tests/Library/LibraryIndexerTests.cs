@@ -73,6 +73,29 @@ public sealed class LibraryIndexerTests : IDisposable
     }
 
     [Fact]
+    public void A_filed_plan_and_its_preview_are_indexed_from_plans_done()
+    {
+        // Plan 0018 D11: a finished plan moves to plans/done/<folder>/, and the Library has to keep it.
+        var root = TempRoot();
+        LibraryFixture.Copy(LibraryFixture.OrchestraRoot, root);
+        LibraryFixture.Write(
+            root,
+            ".orchestra/plans/done/0010-x/plan.md",
+            "# Plan 0010 — Filed\n\n**Status:** Done\n**Preview:** [preview.html](preview.html)\n");
+        LibraryFixture.Write(root, ".orchestra/plans/done/0010-x/preview.html", "<html></html>");
+
+        var items = LibraryIndexer.Build(LibraryFixture.Project(root), []).Items;
+
+        var plan = items.Single(item => item.RelPath == ".orchestra/plans/done/0010-x/plan.md");
+        plan.Category.Should().Be(LibraryCategory.Plan);
+        plan.Number.Should().Be("0010");
+        plan.PreviewRelPath.Should().Be(".orchestra/plans/done/0010-x/preview.html");
+        items.Should().Contain(item =>
+            item.Category == LibraryCategory.Preview
+            && item.RelPath == ".orchestra/plans/done/0010-x/preview.html");
+    }
+
+    [Fact]
     public void A_plan_whose_preview_is_not_indexed_has_no_preview()
     {
         var items = LibraryIndexer.Build(LibraryFixture.Project(LibraryFixture.OrchestraRoot), []).Items;

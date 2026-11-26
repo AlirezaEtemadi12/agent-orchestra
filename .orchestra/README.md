@@ -11,6 +11,7 @@ which any agent reads, orchestrated or not. Why two folders:
 | [`ideas/`](ideas/README.md) | one file per raw idea, until it becomes a plan | yes |
 | [`research/`](research/) | `YYYY-MM-DD-<topic>.md`: sources looked at, comparisons, conclusion | yes |
 | [`plans/`](plans/README.md) | `NNNN-<topic>/`: `plan.md`, its `preview.html`, and its git-ignored `evidence/` | yes |
+| `plans/done/` | a Done or Dropped plan's folder, moved there by `run.ps1 plans file NNNN` | yes |
 | [`prompts/`](prompts/) | paste-blocks that start a session or a role | yes |
 | [`skills/`](skills/) | `<name>/SKILL.md`: orchestrate, close-plan, pick-plan (pointers in `.claude/skills/`) | yes |
 | `plans/NNNN-<topic>/evidence/` | `phase-<X>/`: an agent's screenshots and check reports | **no** |

@@ -12,7 +12,7 @@
 
 **Order (owner, 2026-11-20):** 0005 (engine move) runs **before** 0004 (live), so the reporter is
 written once, in `engine/`; then 0004, 0006, 0007. Then 0009
-(easy onboarding), [0010](../../.orchestra/plans/0010-gridify-tables/plan.md) (server-side Gridify tables),
+(easy onboarding), [0010](../../.orchestra/plans/done/0010-gridify-tables/plan.md) (server-side Gridify tables),
 0011 (one git call per repo per snapshot) and
 0012 (a local app that sets a project up by
 itself).
