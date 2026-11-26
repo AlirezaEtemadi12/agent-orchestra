@@ -4,13 +4,13 @@
 **Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** —
 **Preview:** [`preview.html`](preview.html) — approved by the owner in the chat on 2026-11-26; Latin digits as in The89Group
 **Run:** —
-**Planned by:** Claude Opus 5.5, 2026-11-26. **Executor:** another agent, ideally a cheaper model.
-**Plan review:** — (a different model family than the planner's)
+**Planned by:** Claude Sonnet 5.5, 2026-11-26 (review fixes); first written by Claude Opus 5.5, 2026-11-26. **Executor:** another agent, ideally a cheaper model.
+**Plan review:** v1 FINDINGS (blocker 1, should 10, nit 4) by deepseek-v4.1-flash; judged and fixed in v2 except one open question for the owner (the preview's "between two hops" label row) — (a different model family than the planner's)
 **Decided by:** Alireza, 2026-11-26, in the chat. Every choice below is already decided — **decide nothing new.** If reality
 contradicts this plan: a line number or a name that moved - follow the plan's intent and say so in the phase report;
 a real contradiction - answer BLOCKED with the reason.
 **Branch:** `alireza/board-card` — named here; the orchestrator creates it at the first phase.
-**Base:** `main` after plan 0016 is merged — both touch `engine/lib/gates.ps1`, `engine/run.ps1` and the offline suite, so they run one after the other
+**Base:** `main` @ `3e84f04` plus plan 0016 merged — both touch `engine/lib/gates.ps1`, `engine/run.ps1` and the offline suite, so they run one after the other
 **Companion:** None
 **Steps changed:** none
 
@@ -92,8 +92,8 @@ were lost for 0010 and 0015.
 | D1 | Row 1: the project's display name (`ProjectOptions.Name` from the registry; the id when the project is gone), `text-sm font-semibold`, one line. Row 2: `"<number> · <title>"` (or the task id), `text-xs font-semibold text-muted-foreground`, `line-clamp-2`, `data-ltr`. The `projectId · taskId` line is removed. |
 | D2 | The phase count comes from the plan: the engine counts distinct `Phase <n>` headings when it records a plan version and sends it as `phases` on every `status` event. Unknown (no status event yet) → the strip shows one implement segment. |
 | D3 | The strip has `2 + N + 1` segments: review, read-back, phase 1 … N, verify. A segment is done, current (half-tinted) or pending. Its tint follows the lane: running → `primary`, needs you → `warning`, done → `success`, failed → `destructive`. |
-| D4 | Activity (running lane only), from the newest progress event whose `state` is `running` or `queued`: `plan-reviewer` → review, `readback` → read-back, `implementer` → implement, `verifier` → verify; a pool wait → queued. No hop running → no activity; the badge then shows the status label it shows today. |
-| D5 | The bar: `percent = round(100 × hopElapsed ÷ typical)`, capped at 99 while the hop runs. No typical → a striped bar and «هنوز سابقه‌ای نیست». Past the typical → a full `warning` bar and «{time} بیشتر از معمول». Queued → an empty bar. The bar is shown only while there is an activity. |
+| D4 | Activity (running lane only) is read from the newest progress event only, and only when its `state` is `running` or `queued` (a hop that has sent `done` gives none): `plan-reviewer` → review, `readback` → readback, `implementer` → implement, `verifier` → verify. A pool wait keeps the waiting hop's role in `Activity` and sets `Queued = true`. No hop running → no activity; the badge then shows the status label it shows today. Known limit: a profile without a `readback` role runs read-back on the implementer chain, and its card then reads as implement. |
+| D5 | The bar: `percent = round(100 × hopElapsed ÷ typical)`, capped at 99 while the hop runs. No typical, or a typical of 0 → a striped bar and «هنوز سابقه‌ای نیست». Past the typical → a full `warning` bar and «{time} بیشتر از معمول». Queued → an empty bar. The bar is shown only while there is an activity. |
 | D6 | A closed or verified card (lane done) gets no stage, model, last line, activity or hop times from the API. Its meta line is «بسته شد» and «مدت کل {time}» (the run's created-to-last-event time, as today). A failed card keeps its last line (the failure). |
 | D7 | Phases done = the distinct phases whose newest `implement` history event has verdict `PASS`. |
 | D8 | All the strip and bar logic is a pure function in the UI (`card-progress.ts`), tested without rendering. |
@@ -117,6 +117,7 @@ were lost for 0010 and 0015.
 | 12 | `ui/src/features/board/i18n/en.ts` | EDIT |
 | 13 | `ui/src/features/board/board.test.tsx` | EDIT |
 | 14 | `ui/src/features/board/card-progress.test.ts` | NEW |
+| 15 | `.ai/ci.md` | EDIT |
 
 ## 6. Per-file specification
 
@@ -149,6 +150,7 @@ were lost for 0010 and 0015.
 ```csharp
     string ProjectName,
     string? Activity,
+    bool Queued,
     int? Phase,
     int? PhaseCount,
     int PhasesDone,
@@ -156,8 +158,9 @@ were lost for 0010 and 0015.
     long? TypicalSec
 ```
 
-with a doc line: `Plan 0017: what the card's strip and bar need. Activity is review, readback, implement, verify or
-queued, and is null when no hop runs or the card is closed.`
+with a doc line: `Plan 0017: what the card's strip and bar need. Activity is review, readback, implement or verify (the role
+of the running or waiting hop) and is null when no hop runs or the card is not running; Queued is true while that hop
+waits for a pool slot.`
 
 **`EventData.cs`** — add, after `Int`:
 
@@ -175,35 +178,43 @@ queued, and is null when no hop runs or the card is closed.`
 
 **`BoardHandler.cs`**
 
-- Inject nothing new: `registry` is already there. In `ToCards`/`ToCard` pass the registry's name:
-  `registry.Find(projectId)?.Name ?? projectId` (make `ToCard` take `string projectName`).
+- Inject nothing new: `registry` is already there. `ToCards` is static, so resolve the name once in `HandleAsync`
+  (`registry.Find(projectId)?.Name ?? projectId`) and pass it through `ToCards` to `ToCard` (a new `string projectName`).
 - In the event loop: on `EventKinds.Status` also read `data.Int("phases")` into `phaseCount` when not null. On `EventKinds.History` with
-  `event == "implement"`, keep a `Dictionary<string,string>` phase → newest verdict.
+  `event == "implement"`, keep a `Dictionary<string,string>` phase → newest verdict, written only as
+  `if (data.Text("phase") is { } phase && data.Text("verdict") is { } verdict) { newest[phase] = verdict; }` (a missing field is
+  null, never an exception, and `-warnaserror` refuses a nullable key).
 - After the loop:
   - `phasesDone = verdicts.Count(v => v.Value == "PASS")`.
-  - `activity`: `null` when `closed`; else from `progress` when `progress.Text("state")` is `running` or `queued`:
-    role `plan-reviewer` → `review`, `readback` → `readback`, `implementer` → `implement`, `verifier` → `verify`;
-    `queued` state or `WaitingFor(...) == "pool"` → `queued`; otherwise `null`.
+  - `waitingFor` and the lane are computed in `ToCard` before the DTO is built (today the lane is computed in the `Card(...)`
+    constructor call).
+  - `activity`: `null` unless the lane is `running`; else from the newest `progress` event only, when its `Text("state")` is
+    `running` or `queued`: role `plan-reviewer` → `review`, `readback` → `readback`, `implementer` → `implement`,
+    `verifier` → `verify`; any other role or state → `null`. `queued` is true when that state is `queued` or
+    `WaitingFor(...) == "pool"`, and false otherwise.
   - `phase`: when activity is `implement`, `int.TryParse(progress.Text("phase"))`, else `null`.
   - `hopElapsedSec`: when activity is not null, `progress` `elapsedSec` (long); `typicalSec`: progress
     `estimate.typicalSec` via `progress.Child("estimate").Int("typicalSec")` (null when absent or null).
-  - D6: when `closed` or the lane is `done`, pass `null` for `Stage`, `Model` and `LastLine`.
+  - D6: when the lane is `done` (which includes `closed`), pass `null` for `Stage`, `Model` and `LastLine`.
 - Keep every existing field and rule (the D12 closed rule, the 1 s tolerance, the windows).
 
 **`BoardTests.cs`** — add cases, using the existing fixture helpers:
 
-1. A card names the project by its registry name.
+1. A card names the project by its registry name: the fixture's `ProjectOptions.Name` is "Live project" (`LiveFixture`), so the
+   test asserts `ProjectName == "Live project"`.
 2. A running implement hop (`progress` with role `implementer`, phase `2`, `elapsedSec` 600, `estimate.typicalSec`
    1200, state `running`) after a `status` event with `phases: 3` and one `implement` history PASS for phase 1 →
-   `Activity == "implement"`, `Phase == 2`, `PhaseCount == 3`, `PhasesDone == 1`, `HopElapsedSec == 600`,
+   `Activity == "implement"`, `Phase == 2`, `PhaseCount == 3`, `PhasesDone == 1`, `Queued == false`, `HopElapsedSec == 600`,
    `TypicalSec == 1200`.
 3. A closed run whose last progress says `running` with a last line → lane `done`, `Stage`, `Model`, `LastLine` and
    `Activity` all null (the 0010 case).
 4. A progress event with `estimate.typicalSec: null` → `TypicalSec` null.
+5. A progress event with state `queued` and role `readback` → `Activity == "readback"`, `Queued == true`; a newest progress event
+   with state `done` → `Activity` null.
 
 ### 6.3 UI
 
-**6.3.1 `types.ts`** — `BoardCard` gains `projectName: string; activity: 'review' | 'readback' | 'implement' | 'verify' | 'queued' | null; phase: number | null; phaseCount: number | null; phasesDone: number; hopElapsedSec: number | null; typicalSec: number | null;`
+**6.3.1 `types.ts`** — `BoardCard` gains `projectName: string; activity: 'review' | 'readback' | 'implement' | 'verify' | null; queued: boolean; phase: number | null; phaseCount: number | null; phasesDone: number; hopElapsedSec: number | null; typicalSec: number | null;`
 and `export type BoardLane = 'running' | 'needsYou' | 'done' | 'failed';`.
 
 **6.3.2 `card-progress.ts`** (NEW, pure):
@@ -224,13 +235,13 @@ export function cardBar(card: BoardCard): BarState;
 - `cardSegments`: `n = max(1, card.phaseCount ?? 1)`; segments `[review, readback, phase 1..n, verify]`.
   Index of the current step: from `activity` (`review` 0, `readback` 1, `implement` 1 + (phase ?? phasesDone + 1),
   `verify` n + 2); without an activity, from `card.status`: `Planning`/`Reviewing` 0, `AwaitingApproval` and
-  `Approved` 2, `Implemented` 2 + phasesDone (capped at n + 2), `VerifyFailed` n + 2. Lane `done` → every segment
+  `Approved` 2, `Implemented` 2 + phasesDone (capped at n + 2), `VerifyFailed` and `Violation` n + 2, any other status 0. Lane `done` → every segment
   `done`. Segments before the current one are `done`, the current one `current`, the rest `pending`; lane `failed`
   marks the current one `current` too.
-- `cardBar`: no activity → `none`; `queued` → `queued`; no `typicalSec` or `hopElapsedSec` → `unknown`;
+- `cardBar`: no activity → `none`; `queued` → `queued`; no `typicalSec` (or `typicalSec <= 0`) or no `hopElapsedSec` → `unknown`;
   `hopElapsedSec > typicalSec` → `over` with the difference; else `percent` = `min(99, round(100 × elapsed ÷ typical))`.
 
-**6.3.3 Strings** — add to `fa.ts` (copy exactly):
+**6.3.3 Strings** — add to `fa.ts`, after its `status` block (copy exactly):
 
 ```ts
   "activity": {
@@ -283,24 +294,26 @@ and to `en.ts` the same keys:
 ```
 
 Every `{phase}`, `{count}`, `{value}`, `{time}`, `{elapsed}`, `{typical}` is passed as a string from the formatter
-(`format.number`, `format.percent(percent / 100)`, `format.duration`). Remove nothing: `elapsed` and `lastLine` stay
-for now if another file uses them; if none does, remove them from both catalogues.
+(`format.number`, `format.percent(percent / 100)`, `format.duration`). Remove nothing: `elapsed` (used by item 7) and `lastLine` stay
+in both catalogues.
 
-**6.3.4 `board.tsx`** — `BoardLanes` passes `lane={column.key}` to `BoardCardView`; `BoardCardView({ card, lane })`
+**6.3.4 `board.tsx`** — `BoardLanes` passes `lane={column.key}` to `BoardCardView` (type the `columns` array's `key` as `BoardLane`, so it typechecks);
+`BoardCardView({ card, lane })` - `lane` is required, and the three direct renders in `board.test.tsx` pass it too -
 renders, inside the existing `Card size="sm"` / `CardContent className="space-y-2"`:
 
 1. Header row: `<p className="truncate text-sm font-semibold">{card.projectName}</p>` and the badge. Badge: when
-   `lane === 'running' && card.activity`, `<StatusBadge status={card.activity === 'queued' ? 'Planning' : 'Implementing'} label={t(`activity.${card.activity}`)} />`;
+   `lane === 'running' && card.activity`, `<StatusBadge status={card.queued ? 'Planning' : 'Implementing'} label={card.queued ? t('activity.queued') : t(`activity.${card.activity}`)} />`;
    otherwise the badge as today.
 2. `<p className="line-clamp-2 text-xs font-semibold text-muted-foreground" data-ltr>{number · title}</p>`.
-3. The `WaitingBadge` and repo chips as today.
+3. The `WaitingBadge` and repo chips as today - except that `WaitingBadge` is hidden when `lane === 'running' && card.activity`
+   (a queued card shows its pool sentence once, in the meta row of item 6, as the preview does).
 4. The strip: `<div className="flex gap-0.5" aria-hidden>` with one `<span className="h-1 flex-1 rounded-full …">`
    per segment: done → the lane tint (`bg-primary`, `bg-warning`, `bg-success`, `bg-destructive`), current → the same
    with `/50`, pending → `bg-muted`.
 5. When `lane === 'done'`: one meta row, `t('closed')` at the start and `t('totalTime', { time: format.duration(card.elapsedSec) })`
    at the end. Nothing else below the strip.
 6. Otherwise, when there is an activity: a meta row with the step text (`step.review`, `step.readback`,
-   `step.phaseOf` with formatted phase and count, `step.verify`; queued → `t('waiting.pool', …)`) at the start and,
+   `step.phaseOf` with formatted phase and count, `step.verify`; when `card.queued` the end cell is `t('waiting.pool', …)` as today, the step text stays; the call gets the same arguments `WaitingBadge` gives it - `pool` and `heldBy`) at the start and,
    at the end, `progress.percent` / `progress.noHistory` / `progress.over` (`text-warning`) by `cardBar`; then the bar
    `<div className="h-2 overflow-hidden rounded-full bg-muted">` with an inner `<div>`: percent → `bg-primary` and
    `style={{ inlineSize: \`${percent}%\` }}`; over → full `bg-warning`; unknown → full width with the class
@@ -308,7 +321,11 @@ renders, inside the existing `Card size="sm"` / `CardContent className="space-y-
    queued → no inner div. Then a meta row: the model (`data-ltr`, truncate) at the start and, at the end,
    `progress.ofTypical` with formatted durations when `typicalSec` is known, else `format.duration(hopElapsedSec)`.
 7. Otherwise (needs you, failed, or running without an activity): the existing stage · model · elapsed row.
-8. The last line (`font-mono`, `line-clamp-2`, `data-ltr`) when the API sent one.
+8. The last line (`font-mono`, `line-clamp-2`, `data-ltr`) when the API sent one and `lane !== 'done'`.
+
+Null guards (the types allow null): the step text of an `implement` activity uses `card.phase ?? card.phasesDone + 1`; when
+`hopElapsedSec` is null the meta row's end cell is left out (`cardBar` already gives `unknown`); `format.duration` and
+`format.number` are only called with a number.
 
 Logical properties only; every number `tabular-nums`.
 
@@ -316,18 +333,23 @@ Logical properties only; every number `tabular-nums`.
 
 - `card-progress.test.ts`: segments for review running, phase 2 of 3 running, `Implemented` with 2 of 3 done and no
   activity, a done card, a failed verify; bar for 600/1200 → 50, 2000/1200 → over 800, 1199/1200 → 99 (cap: use
-  1199.9 → 99), no typical → unknown, queued → queued.
+  1199.9 → 99), no typical → unknown, `queued: true` → queued.
 - `board.test.tsx`: the project name is the first text of a card; the plan title is rendered; a running implement
-  card shows «پیاده‌سازی» and «فاز 2 از 3» (read both from the `fa` catalogue, never retyped); a done card shows
+  card shows «پیاده‌سازی» and «فاز 2 از 3» (read both from the `fa` catalogue, never retyped); a done card (its fixture carries a `lastLine`) shows
   `closed` and no last line; the English render shows `Implementing`.
 
 ## 7. Tests
 
-T23 (engine); four BoardTests cases (API); `card-progress.test.ts` and the `board.test.tsx` cases (UI). Counts never drop.
+T23 (engine); five BoardTests cases (API); `card-progress.test.ts` and the `board.test.tsx` cases (UI). Counts never drop.
 
 ## 8. Blocked
 
-- The existing fixture cannot register a project name: answer BLOCKED naming what is missing.
+- Nothing known blocks this plan; a moved line or name is handled by the header's rule.
+- **Two places where this plan departs from the approved `preview.html`, for the owner to confirm at approval:** (a) the
+  preview's label table (line ~152) shows the last finished step between two hops; D4 shows today's status label
+  instead - the alternative is two new catalogue strings (`step.done`, "Phase {phase} done"), which the owner writes in
+  Persian; (b) the preview's done card reads "4 phases · verify PASS · closed"; D6 keeps only the closed label and the
+  total time, and the extra words are dropped.
 
 ## 9. Phases
 
@@ -339,6 +361,8 @@ T23 (engine); four BoardTests cases (API); `card-progress.test.ts` and the `boar
 
 ### Phase 3 — UI
 §6.3. **Gate:** `npm --prefix ui run typecheck; npm --prefix ui run lint; npm --prefix ui run test; npm --prefix ui run build`.
+
+**Counts:** after each phase, update `.ai/ci.md`'s table with the real counts from the gate output.
 
 **Owner checks** (after the last phase): `scripts/publish.ps1` first - the app and `.orchestra/run.ps1` run the
 published copy under `dist/` - then the list in «نتیجه و آنچه بعد از پیاده‌سازی تست می‌کنید».

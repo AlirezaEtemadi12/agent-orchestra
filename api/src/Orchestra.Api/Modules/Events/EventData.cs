@@ -57,6 +57,16 @@ public sealed class EventData
             : null;
     }
 
+    /// <summary>Plan 0017: a nested object (`estimate` in a progress event); an empty reader when absent.</summary>
+    public EventData Child(string name)
+    {
+        return _root.ValueKind == JsonValueKind.Object
+            && _root.TryGetProperty(name, out var value)
+            && value.ValueKind == JsonValueKind.Object
+            ? new EventData(value.Clone())
+            : new EventData(default);
+    }
+
     public bool? Bool(string name)
     {
         var text = Text(name);
