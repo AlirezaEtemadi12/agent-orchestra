@@ -1,7 +1,7 @@
 # Plan 0016 — The executor judges findings, fixes what needs no decision, and goes on; setup brings every project's rules up to date; plans and notes never make a tree dirty
 
-**Status:** Draft
-**Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** —
+**Status:** Done 2026-11-26 — implemented by hand (no run), committed as `6abf4c7`, merged as `9d6646a` (not pushed)
+**Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** 2026-11-26
 **Preview:** [`preview.html`](preview.html) — approved by the owner in the chat on 2026-11-26, with the changes the owner asked for already in it (D1, D4, D5, D11)
 **Run:** —
 **Planned by:** Claude Sonnet 5.5, 2026-11-26 (review fixes); first written by Claude Opus 5.5, 2026-11-26. **Executor:** another agent, ideally a cheaper model.
