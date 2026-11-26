@@ -1,7 +1,7 @@
 # Plan 0018 — Finished plans move to `plans/done/` with their links fixed by the engine; a plan's state is read from git
 
-**Status:** Draft
-**Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** —
+**Status:** Done 2026-11-26 — implemented by hand (no run), committed as `03960d7`, merged as `73a1ddf` (not pushed)
+**Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** 2026-11-26
 **Preview:** [`preview.html`](preview.html) — approved by the owner in the chat on 2026-11-26 (option A: a `done/` folder with automatic link fixing)
 **Run:** —
 **Planned by:** Claude Sonnet 5.5, 2026-11-26 (review fixes); first written by Claude Opus 5.5, 2026-11-26. **Executor:** another agent, ideally a cheaper model.
@@ -60,7 +60,7 @@ git عوض نمی‌شود.
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): never commit/push/merge unless asked in that message. Phase 3 moves
+1. Follow [`../../workflow.md`](../../../workflow.md): never commit/push/merge unless asked in that message. Phase 3 moves
    files with `git mv` (that stages them) — that is part of this plan, not a commit.
 2. Rule texts below are verbatim. Copy them.
 3. No Persian string is added to the UI.
@@ -88,7 +88,7 @@ messages and other git history; the board.
 
 ## 3. Rules that apply
 
-AGENTS.md rules 2, 3, 4; [ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md) (amended by this plan);
+AGENTS.md rules 2, 3, 4; [ADR 0010](../../../../.ai/decisions/0010-plan-is-a-folder.md) (amended by this plan);
 `.ai/decisions/README.md` (an ADR is amended by a dated note, never rewritten); ADR 0009 (other projects only through
 setup).
 
@@ -257,9 +257,9 @@ after the `Verified` row.
 `.orchestra/skills/pick-plan/SKILL.md` above their `## This repository` sections; in close-plan's own `## This repository` section update the two step references ("step 3 and step 4 run once", "step 3
 stages it … step 5 writes `Done`") to the new numbering (merge and staging are step 4, `Done` and filing step 5); in pick-plan's section replace the
 sentence `Plans 0001-0012 were flat files and live in git history only; plans from 0013 are folders
-([ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md)).` (written by plan 0016) with: `Plans 0001-0012 were flat
+([ADR 0010](../../../../.ai/decisions/0010-plan-is-a-folder.md)).` (written by plan 0016) with: `Plans 0001-0012 were flat
 files and live in git history only; open plans are folders in plans/, finished ones in plans/done/
-([ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md)).`
+([ADR 0010](../../../../.ai/decisions/0010-plan-is-a-folder.md)).`
 
 **`engine/templates/project/plans/README.md`** and **`.orchestra/plans/README.md`** — replace the bullet that starts
 `- A plan **stays where it is**` with:
