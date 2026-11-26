@@ -162,6 +162,12 @@ switch ($role) {
                     & git -C $repo commit -q -m 'mock commit' 2>&1 | Out-Null
                     Write-Output 'VERDICT: PASS'
                 }
+                'write-plan-record' {
+                    # Plan 0016 T21: the owner saves a plan while the phase runs.
+                    Write-RepoFile "phase$phase.txt"
+                    Write-RepoFile '.orchestra/plans/0098-y/plan.md' '# plan record'
+                    Write-Output 'VERDICT: PASS'
+                }
                 default {
                     Write-RepoFile "phase$phase.txt"
                     Write-Output 'VERDICT: PASS'

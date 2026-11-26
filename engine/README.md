@@ -85,6 +85,10 @@ the current version. Only `workflow.steps.preview` is adjustable; the other six 
 A project can pin an engine version later — plan 0006 gives `engine/VERSION` a reader. Today the file is
 a marker only.
 
+`templates/project/` holds what setup copies into a project. Its `CHANGES.md` is the exception: setup reads it to
+list the rule changes for project-owned files and never copies it - it is a template-folder file, not a
+`.orchestra/` one.
+
 ## What is here
 
 | Path | |

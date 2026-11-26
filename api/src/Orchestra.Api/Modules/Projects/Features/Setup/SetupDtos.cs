@@ -30,7 +30,9 @@ public sealed record SetupResultItemDto(string Id, bool Ok, string? Error, strin
 public sealed record SetupResultDto(
     IReadOnlyList<SetupResultItemDto> Items,
     ProjectSavedDto Project,
-    string KnowledgePrompt);
+    string KnowledgePrompt,
+    // Plan 0016 D9: the template's rule changes for the files the project owns, as one prompt to an agent.
+    string RulesPrompt);
 
 /// <summary>The four actions and the four row errors, spelled once (plan 0012 §6.3.1, §6.6).</summary>
 public static class SetupActions

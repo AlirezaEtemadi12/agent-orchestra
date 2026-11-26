@@ -83,7 +83,7 @@ function Get-GitChangedFiles {
 
 function Get-DirtyPaths {
     # D11: the uncommitted paths from porcelain, split into Blocking (gate 3 refuses on these) and
-    # Ignored (records under a cleanTree.ignore prefix that never block). Repo-relative, forward slashes.
+    # Ignored (records under an ignored prefix that never block). Repo-relative, forward slashes.
     param([string]$RepoPath, [string[]]$Ignore = @())
     $blocking = @(); $ignored = @()
     foreach ($l in @((Get-GitPorcelain $RepoPath) -split "`n" | Where-Object { $_.Trim() })) {
@@ -91,11 +91,23 @@ function Get-DirtyPaths {
         $rel = ($l -replace '^[ MADRCU?!]{1,2} ', '').Trim().Trim('"')
         if ($rel -match ' -> ') { $rel = ($rel -split ' -> ')[1] }
         if (-not $rel) { continue }
-        $isIgnored = $false
-        foreach ($p in $Ignore) { if ($p -and $rel.StartsWith($p)) { $isIgnored = $true; break } }
-        if ($isIgnored) { $ignored += $rel } else { $blocking += $rel }
+        # One matcher with the fingerprint's: case-insensitive, so a record is ignored everywhere or nowhere.
+        if (Test-FingerprintIgnoredLine -Path $rel -Ignore $Ignore) { $ignored += $rel } else { $blocking += $rel }
     }
     return [pscustomobject]@{ Blocking = $blocking; Ignored = $ignored }
+}
+
+$script:DefaultCleanTreeIgnore = @('.orchestra/plans/', '.orchestra/ideas/', '.orchestra/research/', '.ai/context/')
+
+function Get-CleanTreeIgnore {
+    # Plan 0016 D10: plans, previews, ideas, research and session logs are records, never code. They are
+    # ignored in every project; cleanTree.ignore in orchestrator.json only adds to them.
+    param($Ctx)
+    $extra = @()
+    if ($Ctx -and $Ctx.Config -and $Ctx.Config.PSObject.Properties['cleanTree'] -and $Ctx.Config.cleanTree.PSObject.Properties['ignore']) {
+        $extra = @($Ctx.Config.cleanTree.ignore | Where-Object { $_ })
+    }
+    return @(@($script:DefaultCleanTreeIgnore) + $extra | Select-Object -Unique)
 }
 
 function Write-DirtyTreeWarning {
@@ -103,8 +115,7 @@ function Write-DirtyTreeWarning {
     # the owner can keep testing or close the previous plan while gate 2 runs, and is not surprised later.
     param($Ctx, [string]$Repo)
     try {
-        $ignore = @()
-        if ($Ctx.Config.PSObject.Properties['cleanTree'] -and $Ctx.Config.cleanTree.PSObject.Properties['ignore']) { $ignore = @($Ctx.Config.cleanTree.ignore) }
+        $ignore = Get-CleanTreeIgnore $Ctx
         $dp = Get-DirtyPaths -RepoPath (Get-RepoPath $Ctx $Repo) -Ignore $ignore
         $n = @($dp.Blocking).Count
         if ($n) {
@@ -174,9 +185,10 @@ function Get-RepoFingerprint {
     # changed path; the content of those paths is hashed from disk instead of `git diff HEAD`. Two
     # fingerprints differ iff something in the repo changed (commit, branch switch, edit, new file,
     # deleted file); a file over 4 MB is compared by length and mtime instead (D3).
-    # Paths under $Ignore (cleanTree.ignore: plans and session logs) are left out on purpose: gate 3
-    # already ignores them, and another session writing its own plan file must not look like a
-    # read-only role editing the repo - which is exactly what made read-back hops fail.
+    # Paths under $Ignore (plan 0016 D10: plans, previews, ideas, research and session logs, plus
+    # cleanTree.ignore) are left out on purpose: gate 3 already ignores them, and another session writing
+    # its own plan file must not look like a read-only role editing the repo - which is exactly what made
+    # read-back hops fail.
     # The "v2:" prefix marks the shape, so a value saved by an older engine is recognisable (D7).
     param([string]$RepoPath, [string[]]$Ignore = @())
     if (-not (Test-Path -LiteralPath $RepoPath)) { return '(missing)' }
@@ -202,8 +214,7 @@ function Get-WorkspaceFingerprint {
     # -Repos narrows the snapshot to those repos; empty means every configured one.
     param($Ctx, [string[]]$Repos = @())
     $names = if ($Repos -and $Repos.Count) { $Repos } else { @($Ctx.Config.repos.PSObject.Properties.Name) }
-    $ignore = @()
-    if ($Ctx.Config.PSObject.Properties['cleanTree'] -and $Ctx.Config.cleanTree.PSObject.Properties['ignore']) { $ignore = @($Ctx.Config.cleanTree.ignore) }
+    $ignore = Get-CleanTreeIgnore $Ctx
     $fp = @{}
     foreach ($r in $names) {
         $fp[$r] = Get-RepoFingerprint (Get-RepoPath $Ctx $r) -Ignore $ignore

@@ -59,6 +59,7 @@ export const projectsEn = {
     "waiting": "Waiting for the first event",
     "connected": "Connected — last event {time}.",
     "knowledge": "Fill the knowledge with an agent (optional)",
+    "rules": "Bring workflow.md and the plan template up to the new rules — give this to an agent in this project",
     "errors": {
       "WriteFailed": "Could not write this file.",
       "GitInitFailed": "git init failed; nothing after it was done.",

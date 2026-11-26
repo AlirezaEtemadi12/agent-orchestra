@@ -12,14 +12,15 @@ user <-> conductor (chat): discuss, settle every product decision
   -> run.ps1 new -PlanFile: independent review, other family     (gate 2, review session R)
   -> only after a review PASS, read-back: "where would I guess"  (gate 2.5, implement session I)
   -> conductor revises on real findings (revise -PlanFile), max ~3 rounds
-  -> user approves in chat -> conductor runs approve [notes]     (plan.approved.md frozen, sha256)
+  -> conductor approves (the owner's go was the preview)         (plan.approved.md frozen, sha256)
   -> orchestrator creates the branch; implementer continues session I, one phase   (gate 3)
   -> orchestrator runs the gate commands; verifier continues session R, reads diff (gate 4)
   -> user closes: commit / merge / delete, one at a time
 ```
 
-Gate 3 needs a clean tree, but uncommitted records under `.ai/plans/` and `.ai/context/` (plans and
-session logs, not code) are ignored and never block it.
+Gate 3 needs a clean tree, but uncommitted plans, previews, ideas, research and session logs
+(`.orchestra/plans/`, `.orchestra/ideas/`, `.orchestra/research/`, `.ai/context/`) are ignored in every
+project and never block it; `cleanTree.ignore` only adds to them.
 
 Without a conductor (`run.ps1 new` with no `-PlanFile`), the planner chain writes the plan and the
 loop revises automatically on review or read-back findings (`revise.maxAutoRounds`).
@@ -54,16 +55,17 @@ Cost facts behind this:
 2. **A cheap model can implement — when the plan is exact** (signatures, names, strings, manifest).
    Weak models fail at debugging red tests, multi-file refactors, framework quirks and plan/code
    mismatches. Planned, not built: escalate a phase to a stronger model after two verify FAILs.
-3. **Questions are settled up front, not answered by a bot.** Answers in the code/docs are the
-   conductor's job; product decisions are the user's only — a model "answering" them buries a guess
-   in the code. The discussion with the conductor *is* the question phase.
+3. **Questions are settled up front.** While the plan is written, at the latest in review.
+   Answers in the code or docs are the conductor's job; product decisions are the user's. During implementation
+   the executor answers the implementer itself and reports what it chose (the orchestrate skill, step 6).
 4. **Read-back (gate 2.5).** The implementer's model reads the plan before approval and lists where
    it would have to guess. If the cheap model sees ambiguity, it is real. Its findings count like
    review findings at approval.
 5. **More review rounds have diminishing returns.** One serious review + up to three revisions; after
    that, disagreements go to the user.
-6. **Approval is per message.** The conductor runs `approve` / `implement` only when the user says so
-   in that message; nothing is ever committed by the orchestrator.
+6. **One go per run.** The owner's approval of the preview and the understanding is the
+   go; the executor approves and implements without asking again. Nothing is ever committed by the orchestrator;
+   commit, merge and push happen on the owner's word (close-plan).
 
 ## Decisions specific to this workspace
 

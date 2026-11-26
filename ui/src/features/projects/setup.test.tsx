@@ -59,7 +59,7 @@ function respond(body: unknown): Promise<Response> {
 
 type Seen = { url: string; body: unknown };
 
-function renderStep(engineFound = true, applied = false): Seen[] {
+function renderStep(engineFound = true, applied = false, rulesPrompt = ''): Seen[] {
   const seen: Seen[] = [];
 
   vi.stubGlobal(
@@ -79,6 +79,7 @@ function renderStep(engineFound = true, applied = false): Seen[] {
           items: [{ id: 'config', ok: !applied, error: applied ? 'Setup.Item.WriteFailed' : null, detail: null }],
           project: { id: 'shop', name: 'MyShop', rootPath: 'F:\\Projects\\MyShop', runsPath: '', repos: [], profile: 'default' },
           knowledgePrompt: 'Nothing to create: .ai/ and AGENTS.md are already there.',
+          rulesPrompt,
         });
       }
 
@@ -159,6 +160,24 @@ describe('the setup step', () => {
 
     expect(await screen.findByText('The engine folder was not found. Set Orchestra:EnginePath.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Set up' })).toBeDisabled();
+  });
+
+  it('shows the rules prompt when the project is behind the template', async () => {
+    renderStep(true, false, '## 1 - the executor goes on\n\nDo the thing.');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up' }));
+
+    expect(await screen.findByText(messages.projects.setup.rules)).toBeInTheDocument();
+    expect(screen.getByText(/the executor goes on/)).toBeInTheDocument();
+  });
+
+  it('shows no rules prompt when there is nothing to apply', async () => {
+    renderStep();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up' }));
+
+    expect(await screen.findByText('Waiting for the first event')).toBeInTheDocument();
+    expect(screen.queryByText(messages.projects.setup.rules)).not.toBeInTheDocument();
   });
 
   it('shows the failure of a row and waits for the first event', async () => {

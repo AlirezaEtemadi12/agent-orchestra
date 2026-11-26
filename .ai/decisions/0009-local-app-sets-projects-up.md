@@ -1,6 +1,10 @@
 # 0009 — The local app sets a project up
 
 **Status:** Accepted — 2026-11-24 (plan 0012's gate 2)
+**Amended:** 2026-11-26 - plan 0016: the write policy also allows updating a template-owned file (skills, claude-skills,
+prompts, run.ps1) when its text before the project section differs from the template, keeping the project section
+unchanged, and recording templateVersion in orchestrator.json - each its own row; project-owned files are still
+never overwritten.
 **Date:** 2026-11-24
 **Decided by:** Alireza, in the chat of 2026-11-24 ("no server", "simple for me first", "adding a project
 must do every step itself")

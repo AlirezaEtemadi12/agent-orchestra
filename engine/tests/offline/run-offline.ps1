@@ -3276,6 +3276,64 @@ try {
 }
 catch { Fail-Scenario 'T-SU1' 'a project the app set up runs' ("exception: " + $_.Exception.Message) }
 
+# ------------------------------ T20-T22: plans and logs never make a tree dirty (plan 0016 D10)
+try {
+    $ws = New-WorkSpace 'records'
+    # No cleanTree at all: the engine's own default prefixes must be enough.
+    Edit-Config -Ws $ws -Change { param($cfg) if ($cfg.PSObject.Properties['cleanTree']) { $cfg.PSObject.Properties.Remove('cleanTree') } }
+    [void](Invoke-New $ws 'T20-001' 'Ui')
+    [void](Invoke-Approve $ws 'T20-001')
+    $recDir = Join-Path $ws 'Ui\.orchestra\plans\0099-x'
+    New-Item -ItemType Directory -Force -Path $recDir | Out-Null
+    Set-Content -LiteralPath (Join-Path $recDir 'plan.md') -Value '# a plan the owner wrote' -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $recDir 'preview.html') -Value '<html></html>' -Encoding UTF8
+    $r = Run-Orch -Ws $ws -Argv @('implement', 'T20-001', '1')
+    $s = Get-State $ws 'T20-001'
+    $pre = @($s.preexistingDirty)
+    $ph = @($s.phases)[0]
+    $recPlan = '.orchestra/plans/0099-x/plan.md'
+    $recPreview = '.orchestra/plans/0099-x/preview.html'
+    Check 'T20' 'uncommitted plan records are ignored at gate 3 and are not this phase work' `
+        ($r.Code -eq 0 -and $s.status -eq 'Implemented' -and ($pre -contains $recPlan) -and ($pre -contains $recPreview) `
+            -and (@($ph.changed) -notcontains $recPlan) -and (@($ph.changed) -notcontains $recPreview) `
+            -and (@($ph.outsidePlan) -notcontains $recPlan)) `
+        ("code=$($r.Code) status=$($s.status) pre=$($pre -join ',') changed=$(@($ph.changed) -join ',') outside=$(@($ph.outsidePlan) -join ',') ")
+}
+catch { Fail-Scenario 'T20' 'records at gate 3' ("exception: " + $_.Exception.Message) }
+
+try {
+    $ws = New-WorkSpace 'record-live'
+    [void](Invoke-New $ws 'T21-001' 'Ui')
+    [void](Invoke-Approve $ws 'T21-001')
+    $r = Run-Orch -Ws $ws -Argv @('implement', 'T21-001', '1') -Mode 'write-plan-record'
+    $s = Get-State $ws 'T21-001'
+    $ph = @($s.phases)[0]
+    $recPath = '.orchestra/plans/0098-y/plan.md'
+    Check 'T21' 'a plan written while the phase ran is neither changed nor outside the plan' `
+        ($r.Code -eq 0 -and @($ph.changed) -contains 'phase1.txt' -and (@($ph.changed) -notcontains $recPath) `
+            -and (@($ph.outsidePlan) -notcontains $recPath)) `
+        ("code=$($r.Code) changed=$(@($ph.changed) -join ',') outside=$(@($ph.outsidePlan) -join ',') ")
+}
+catch { Fail-Scenario 'T21' 'a record written mid-phase' ("exception: " + $_.Exception.Message) }
+
+try {
+    $ws = New-WorkSpace 'verify-failure'
+    [void](Invoke-New $ws 'T22-001' 'Ui')
+    [void](Invoke-Approve $ws 'T22-001')
+    [void](Run-Orch -Ws $ws -Argv @('implement', 'T22-001', '1'))
+    Set-Content -LiteralPath (Join-Path $ws 'Ui\.verify-fail') -Value '' -Encoding UTF8
+    [void](Run-Orch -Ws $ws -Argv @('verify', 'T22-001'))
+    $pd = Join-Path $ws 'prompts'
+    $r = Run-Orch -Ws $ws -Argv @('implement', 'T22-001', '1', 'use the second option') -PromptDir $pd
+    $texts = @(Get-ChildItem -LiteralPath $pd -Filter '*.md' -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 })
+    $answer = @($texts | Where-Object { $_ -match "The executor's answer for this phase" -and $_ -match 'use the second option' -and $_ -match 'The last verify FAILED' }).Count -gt 0
+    $gates = Test-Path -LiteralPath (Join-Path $ws 'runs\T22-001\outbox\verifier\gates.md')
+    Check 'T22' 'implement carries the executor answer and the failed verify to the implementer' `
+        ($r.Code -eq 0 -and $answer -and $gates) `
+        ("code=$($r.Code) promptHasAnswer=$answer gates.md=$gates")
+}
+catch { Fail-Scenario 'T22' 'the fix round prompt' ("exception: " + $_.Exception.Message) }
+
 # ---------------------------------------------------------------- report
 Write-Host ''
 $script:results | Format-Table -AutoSize | Out-String -Width 400 | Write-Host

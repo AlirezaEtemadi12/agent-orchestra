@@ -42,6 +42,8 @@ internal sealed class SetupTestBed : IDisposable
         File.WriteAllText(Path.Combine(TemplatesFolder, "claude-skills", "close-plan", "SKILL.md"), "# pointer\n");
         File.WriteAllText(Path.Combine(TemplatesFolder, "roles", "README.md"), "# Roles\n");
         File.WriteAllText(Path.Combine(TemplatesFolder, "knowledge", "AGENTS.md"), "# <Name> — Agent Entry Point\n");
+        // Plan 0016 D9: setup reads this file and never copies it.
+        File.WriteAllText(Path.Combine(TemplatesFolder, "CHANGES.md"), "# Template changes\n\n## 1 - the executor goes on\n\nDo the thing.\n");
         File.WriteAllText(Path.Combine(TemplatesFolder, "knowledge", ".ai", "README.md"), "# Knowledge index\n");
 
         HostEnvironment = new FakeWebHostEnvironment(Tool);
@@ -287,6 +289,65 @@ public sealed class SetupPlannerTests : IDisposable
 
         plan.Items.Should().Contain(item => item.Id == "prompts/plan.md" && item.Path == ".orchestra/prompts/plan.md");
         plan.Items.Should().Contain(item => item.Id == "roles/README.md" && item.Path == ".orchestra/roles/README.md");
+    }
+
+    [Fact]
+    public void A_template_skill_that_differs_only_below_the_project_section_is_current()
+    {
+        var root = _bed.Repo("shop");
+        var path = Path.Combine(root, ".orchestra", "skills", "close-plan", "SKILL.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "# Close a plan\n\n## This workspace\n\nkeep me exactly\n");
+
+        var plan = _bed.Planner.Plan(_bed.Request(root), root);
+
+        plan.Items.Single(item => item.Id == "skills/close-plan/SKILL.md").Action
+            .Should().Be(SetupActions.Exists);
+    }
+
+    [Fact]
+    public void A_template_skill_that_differs_above_the_project_section_is_an_update()
+    {
+        var root = _bed.Repo("shop");
+        var path = Path.Combine(root, ".orchestra", "skills", "close-plan", "SKILL.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "# Old close a plan\n\n## This workspace\n\nkeep me exactly\n");
+
+        var plan = _bed.Planner.Plan(_bed.Request(root), root);
+        var row = plan.Items.Single(item => item.Id == "skills/close-plan/SKILL.md");
+
+        row.Action.Should().Be(SetupActions.Update);
+        row.Detail.Should().Be("template");
+    }
+
+    [Fact]
+    public void A_project_owned_template_file_that_differs_is_left_alone()
+    {
+        var root = _bed.Repo("shop");
+        Directory.CreateDirectory(Path.Combine(root, ".orchestra"));
+        File.WriteAllText(Path.Combine(root, ".orchestra", "workflow.md"), "# My own workflow\n");
+
+        var plan = _bed.Planner.Plan(_bed.Request(root), root);
+
+        plan.Items.Single(item => item.Id == "workflow.md").Action.Should().Be(SetupActions.Exists);
+    }
+
+    [Fact]
+    public void A_project_behind_the_template_changes_gets_a_template_version_row_and_no_changes_file()
+    {
+        var root = _bed.Repo("shop");
+        Directory.CreateDirectory(Path.Combine(root, ".orchestra"));
+        File.WriteAllText(
+            Path.Combine(root, ".orchestra", "orchestrator.json"),
+            "{\"profile\":\"default\",\"report\":{\"enabled\":false}}");
+
+        var plan = _bed.Planner.Plan(_bed.Request(root), root);
+
+        plan.Items.Should().Contain(item =>
+            item.Id == SetupPlanner.TemplateVersion
+            && item.Action == SetupActions.Update
+            && item.Detail == "templateVersion 0 -> 1");
+        plan.Items.Should().NotContain(item => item.Id == "CHANGES.md");
     }
 
     public void Dispose()

@@ -10,8 +10,7 @@ Triggers: "plans", «پلن‌ها», "pick a plan", "what's open".
 1. **Read the plans.** Every `.orchestra/plans/*/plan.md` and every flat `.orchestra/plans/*.md` whose
    header Status is not `Done` and not `Dropped`. Skip `README.md` and `TEMPLATE.md`.
 2. **Show one numbered table**, newest number first: number, title, Status, Repos (the header's
-   `**Repos:**` line, empty in this one-repo repository), and the run's status from `runs/<id>/task.json`
-   when a run exists for that id.
+   `**Repos:**` line), and the run's status from `runs/<id>/task.json` when a run exists for that id.
 3. **Wait for one number.** Then act by the run's state:
 
    | State | What to do |
@@ -19,17 +18,17 @@ Triggers: "plans", «پلن‌ها», "pick a plan", "what's open".
    | no run, plan `Draft` | `run.ps1 new -PlanFile <folder>/plan.md` |
    | `Planning` / `Reviewing` | `run.ps1 status <id>` and wait |
    | `NeedsInput` | show the question |
-   | `AwaitingApproval` | show the review verdicts and say: approve, or say "implement" |
-   | `Approved` / `Implemented` | `implement <id> <next phase>` - only after the owner says implement |
+   | `AwaitingApproval` | go on as `skills/orchestrate/SKILL.md` steps 2-5 say |
+   | `Approved` / `Implemented` | `implement <id> <next phase>` (the owner's pick is the go) |
    | `Implemented` with every phase done | `verify <id>` |
-   | `VerifyFailed` | show the failing gate |
+   | `VerifyFailed` | the fix round of `skills/orchestrate/SKILL.md` step 6 |
    | `Verified` | say "close the plan" |
 
-4. **Never approve.** This skill never approves, never implements on its own, and never pushes. Every
-   command it runs and every argument is in `engine/docs/CONDUCTOR.md`.
+4. **Go on, never close.** Once the owner picks, the run continues as `skills/orchestrate/SKILL.md` says. This
+   skill never commits, merges or pushes. Every command it runs and every argument is in `run.ps1 help`.
 
 ## This repository
 
-Both shapes are read, as step 1 says: plans 0001-0012 are flat files, plans from 0013 are folders
-([ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md)). The engine is run against a project's
-`orchestrator.json`, so every command above takes `-Config <project>/orchestrator.json` here.
+Plans 0001-0012 were flat files and live in git history only; plans from 0013 are folders
+([ADR 0010](../../../.ai/decisions/0010-plan-is-a-folder.md)). `.orchestra/run.ps1` runs the published engine
+at `enginePath` (`.orchestra/orchestrator.local.json`).

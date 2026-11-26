@@ -27,6 +27,8 @@ this in order. **Ask nothing**: "close the plan" is already the owner's yes to a
 8. **Report.** One table per repo: commit, merge, close hash, branches deleted, foreign files left
    unstaged. Then the ledger usage. Then one line: nothing was pushed; say "push" to push.
 
+**Never push. Never force. Never stash.**
+
 ## This repository
 
 - **One repo.** `api/`, `ui/`, `engine/` and `scripts/` share one branch, so step 3 and step 4 run once.
@@ -37,5 +39,3 @@ this in order. **Ask nothing**: "close the plan" is already the owner's yes to a
   `cd ui; npm run typecheck; npm run lint; npm run test; npm run build`;
   `powershell -NoProfile -File engine/tests/offline/run-offline.ps1`.
 - **Nothing is pushed.** This repository is published by hand.
-
-**Never push. Never force. Never stash.**

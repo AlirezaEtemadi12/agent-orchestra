@@ -239,6 +239,48 @@ public sealed class SetupApplierTests : IDisposable
         config["verifyCommands"]!.AsObject().Select(pair => pair.Key).Should().Equal("My-App");
     }
 
+    [Fact]
+    public async Task A_template_update_keeps_the_project_section_and_hands_over_the_rules_prompt()
+    {
+        var root = _bed.Repo("shop");
+        var skill = Path.Combine(root, ".orchestra", "skills", "close-plan", "SKILL.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(skill)!);
+        await File.WriteAllTextAsync(skill, "# old head\n\n## This workspace\n\nkeep me exactly\n");
+
+        // An existing project: its config carries no templateVersion yet, so the row and its prompt exist.
+        await File.WriteAllTextAsync(
+            Path.Combine(root, ".orchestra", "orchestrator.json"),
+            "{\"profile\":\"default\",\"report\":{\"enabled\":false}}");
+
+        var (result, error, _) = await Apply(_bed.Request(root));
+
+        error.Should().BeNull();
+
+        var text = await File.ReadAllTextAsync(skill);
+
+        text.Should().StartWith("# Close a plan");
+        text.Should().EndWith("## This workspace\n\nkeep me exactly\n");
+        result!.RulesPrompt.Should().Contain("## 1 - ").And.Contain("Do the thing.");
+        Config(root)["templateVersion"]!.GetValue<int>().Should().Be(1);
+
+        // The same plan right after has nothing left to update: the head matches and the version is current.
+        var again = _bed.Planner.Plan(_bed.Request(root), root);
+
+        again.Items.Should().NotContain(item => item.Action == SetupActions.Update);
+    }
+
+    [Fact]
+    public async Task A_new_project_gets_templateVersion_and_no_rules_prompt()
+    {
+        var root = _bed.Repo("shop");
+
+        var (result, error, _) = await Apply(_bed.Request(root));
+
+        error.Should().BeNull();
+        Config(root)["templateVersion"]!.GetValue<int>().Should().Be(1);
+        result!.RulesPrompt.Should().BeEmpty();
+    }
+
     public void Dispose()
     {
         _database.Dispose();

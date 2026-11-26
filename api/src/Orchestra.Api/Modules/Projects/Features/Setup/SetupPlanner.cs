@@ -23,6 +23,8 @@ public sealed class SetupPlanner(
 
     public const string OrchestratorJson = "orchestra/orchestrator.json";
 
+    public const string TemplateVersion = "template-version";
+
     public SetupPlanDto Plan(SetupRequest request, string root)
     {
         var repos = NormalizeRepos(request.Repos);
@@ -61,7 +63,7 @@ public sealed class SetupPlanner(
                 ? ".claude/skills/" + file["claude-skills/".Length..]
                 : Path.Combine(".orchestra", file).Replace('\\', '/');
 
-            items.Add(FileItem(root, target, file, false));
+            items.Add(TemplateItem(root, target, file));
         }
 
         if (!single)
@@ -93,6 +95,20 @@ public sealed class SetupPlanner(
                     SetupActions.Add,
                     false,
                     "report"));
+            }
+
+            // Plan 0016 D9: a project behind the template's rule changes gets its own row.
+            var latest = TemplateChanges.Latest(TemplateChanges.Read(templates));
+            var oldVersion = TemplateChanges.ProjectVersion(configPath);
+
+            if (oldVersion < latest)
+            {
+                items.Add(new SetupItemDto(
+                    TemplateVersion,
+                    ".orchestra/orchestrator.json",
+                    SetupActions.Update,
+                    false,
+                    $"templateVersion {oldVersion} -> {latest}"));
             }
         }
 
@@ -259,6 +275,34 @@ public sealed class SetupPlanner(
         var exists = File.Exists(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
 
         return new SetupItemDto(changeId, relative, exists ? SetupActions.Exists : SetupActions.Create, optional, null);
+    }
+
+    /// <summary>Plan 0016 D8: a template file is created when it is missing, updated when its text before the
+    /// project's own section differs from the template, and left alone otherwise.</summary>
+    private SetupItemDto TemplateItem(string root, string relative, string changeId)
+    {
+        var path = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+
+        if (!File.Exists(path))
+        {
+            return new SetupItemDto(changeId, relative, SetupActions.Create, false, null);
+        }
+
+        if (TemplateSet.IsTemplateOwned(changeId))
+        {
+            var existing = File.ReadAllText(path, System.Text.Encoding.UTF8);
+            var template = templates.ReadText(changeId);
+
+            if (!string.Equals(
+                TemplateSet.SplitProjectSection(existing).Head,
+                TemplateSet.SplitProjectSection(template).Head,
+                StringComparison.Ordinal))
+            {
+                return new SetupItemDto(changeId, relative, SetupActions.Update, false, "template");
+            }
+        }
+
+        return new SetupItemDto(changeId, relative, SetupActions.Exists, false, null);
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> VerifyCommands(

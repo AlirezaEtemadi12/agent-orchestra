@@ -72,7 +72,10 @@ public sealed class SetupApplier(
 
         var applied = request with { RootPath = root, Id = valid.Id, Name = valid.Name, Repos = repos };
         var plan = planner.Plan(applied, root);
-        var results = Run(applied, plan, root);
+        // Plan 0016 D9: what the project was behind, read before the move, so the prompt names those entries.
+        var changes = TemplateChanges.Read(templates);
+        var oldVersion = TemplateChanges.ProjectVersion(ConfigPath(root));
+        var (results, rulesPrompt) = Run(applied, plan, root, changes, oldVersion);
 
         StoredProject? entry;
         var existing = registry.Stored(valid.Id);
@@ -125,13 +128,19 @@ public sealed class SetupApplier(
         var prompt = ScaffoldPromptBuilder.Build(valid.Name, root, repos, FolderCheck.Run(root));
         var saved = new ProjectSavedDto(entry.Id, entry.Name, entry.RootPath, entry.RunsPath, entry.Repos, entry.Profile);
 
-        return (new SetupResultDto(results, saved, prompt), null, null);
+        return (new SetupResultDto(results, saved, prompt, rulesPrompt), null, null);
     }
 
-    private List<SetupResultItemDto> Run(SetupRequest request, SetupPlanDto plan, string root)
+    private (List<SetupResultItemDto> Items, string RulesPrompt) Run(
+        SetupRequest request,
+        SetupPlanDto plan,
+        string root,
+        IReadOnlyList<TemplateChange> changes,
+        int oldVersion)
     {
         var skip = new HashSet<string>(request.Skip ?? [], StringComparer.Ordinal);
         var results = new List<SetupResultItemDto>();
+        var versionApplied = false;
         var stop = false;
         var folderError = TryCreateFolder(Path.Combine(root, ".orchestra"));
         var folderReported = false;
@@ -164,8 +173,9 @@ public sealed class SetupApplier(
 
             try
             {
-                var detail = Execute(item, request, plan, root);
+                var detail = Execute(item, request, plan, root, changes);
 
+                versionApplied |= item.Id == SetupPlanner.TemplateVersion;
                 results.Add(new SetupResultItemDto(item.Id, true, null, detail));
             }
             catch (SetupItemException exception)
@@ -182,10 +192,17 @@ public sealed class SetupApplier(
             }
         }
 
-        return results;
+        var rulesPrompt = versionApplied ? TemplateChanges.Prompt(changes, oldVersion) : string.Empty;
+
+        return (results, rulesPrompt);
     }
 
-    private string? Execute(SetupItemDto item, SetupRequest request, SetupPlanDto plan, string root)
+    private string? Execute(
+        SetupItemDto item,
+        SetupRequest request,
+        SetupPlanDto plan,
+        string root,
+        IReadOnlyList<TemplateChange> changes)
     {
         var path = Path.Combine(root, item.Path.Replace('/', Path.DirectorySeparatorChar));
 
@@ -207,6 +224,19 @@ public sealed class SetupApplier(
         if (item.Id == SetupPlanner.OrchestratorJson)
         {
             WriteText(path, RenderConfig(request, plan));
+
+            return null;
+        }
+
+        if (item.Id == SetupPlanner.TemplateVersion)
+        {
+            return SetTemplateVersion(path, TemplateChanges.Latest(changes));
+        }
+
+        // Plan 0016 D8: a template-owned file is rewritten from the template, keeping the project's section.
+        if (item.Action == SetupActions.Update && TemplateSet.IsTemplateOwned(item.Id))
+        {
+            WriteTemplateUpdate(path, item.Id);
 
             return null;
         }
@@ -347,6 +377,81 @@ public sealed class SetupApplier(
         return templates.ReadText(relative);
     }
 
+    /// <summary>Plan 0016 D8: the template's head, then the project's own section byte for byte.</summary>
+    private void WriteTemplateUpdate(string path, string relative)
+    {
+        var template = templates.ReadText(relative).TrimEnd();
+        var section = TemplateSet.SplitProjectSection(File.ReadAllText(path, System.Text.Encoding.UTF8)).Section;
+
+        WriteText(path, section.Length == 0 ? template : template + "\n\n" + section);
+    }
+
+    /// <summary>Plan 0016 D9: the number is inserted as bytes, so every other byte stays identical.</summary>
+    private static string? SetTemplateVersion(string path, int version)
+    {
+        var text = File.ReadAllText(path, System.Text.Encoding.UTF8);
+        var existing = System.Text.RegularExpressions.Regex.Match(text, "\\\"templateVersion\\\"\\s*:\\s*(\\d+)");
+
+        if (existing.Success)
+        {
+            var replaced = text[..existing.Index]
+                + $"\"templateVersion\": {version}"
+                + text[(existing.Index + existing.Length)..];
+
+            WriteText(path, replaced);
+
+            return $"templateVersion {version}";
+        }
+
+        var key = text.IndexOf("\"planFiling\"", StringComparison.Ordinal);
+        var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var insertion = $"    \"templateVersion\": {version},";
+        string updated;
+
+        if (key >= 0)
+        {
+            var lineStart = text.LastIndexOf('\n', Math.Max(0, key - 1)) + 1;
+            var lineEnd = text.IndexOf('\n', key);
+
+            if (lineEnd < 0)
+            {
+                lineEnd = text.Length;
+            }
+
+            var line = text[lineStart..lineEnd].TrimEnd('\r');
+
+            if (!line.TrimEnd().EndsWith(",", StringComparison.Ordinal))
+            {
+                var commaAt = lineStart + line.TrimEnd().Length;
+
+                text = text.Insert(commaAt, ",");
+                lineEnd += 1;
+            }
+
+            updated = text.Insert(Math.Min(lineEnd, text.Length), newline + insertion);
+        }
+        else
+        {
+            var brace = text.IndexOf('{');
+
+            if (brace < 0)
+            {
+                throw new SetupItemException(SetupItemErrors.InvalidJson, "The file has no JSON object.");
+            }
+
+            updated = text.Insert(brace + 1, newline + insertion);
+        }
+
+        WriteText(path, updated);
+
+        return $"templateVersion {version}";
+    }
+
+    private static string ConfigPath(string root)
+    {
+        return Path.Combine(root, ".orchestra", "orchestrator.json");
+    }
+
     private static string KnowledgeName(string id, string projectName)
     {
         var parts = id.Split('/');
@@ -390,6 +495,7 @@ public sealed class SetupApplier(
                 ["repos"] = single ? $"  - Repo: {repos[0]}" : $"  - Repos: {string.Join(", ", repos)}",
             },
             ["planFiling"] = "number",
+            ["templateVersion"] = TemplateChanges.Latest(TemplateChanges.Read(templates)),
             ["repos"] = repoObject,
             ["plansDir"] = single ? ".orchestra/plans" : ".orchestra/plans/{repo}",
             ["workflow"] = new JsonObject
