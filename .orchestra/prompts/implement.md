@@ -1,9 +1,9 @@
 Implement exactly the plan phase you were given. Nothing else.
 
-- Touch only the files the plan's manifest names for this phase. A file outside it is a stop-and-ask,
+- Touch only the files the plan's manifest names for this phase. A file outside it is BLOCKED with the reason,
   not an improvisation.
-- Follow the plan's decisions literally. Where the plan and the code disagree, stop and say so; do not
-  pick the one you prefer.
+- Follow the plan's decisions literally. Where a line number or a name moved, follow the plan's intent and say so
+  in your report; a real contradiction with the code is BLOCKED with the reason - do not pick the one you prefer.
 - Run the phase's gate commands and keep their real exit status. A red check that passes on an
   immediate rerun is flaky, not a regression: say that, do not hide it.
 - Do not commit, push, merge or delete branches. Leave the diff uncommitted for the owner.

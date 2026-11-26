@@ -113,4 +113,6 @@ export type SetupResult = {
   items: SetupResultItem[];
   project: SavedProject;
   knowledgePrompt: string;
+  /** Plan 0016 D9: the template's rule changes for the project-owned files, as one prompt. */
+  rulesPrompt: string;
 };

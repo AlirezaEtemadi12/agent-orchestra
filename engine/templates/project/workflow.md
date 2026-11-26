@@ -6,7 +6,7 @@
 | # | Gate | In one line |
 |---|---|---|
 | 1 | **Plan** | Understanding → preview → plan, before touching a file |
-| 2 | **Approval** | Ask, explicitly, whether to implement — and wait |
+| 2 | **Review** | Another model family reviews; then the executor goes on, asking only for decisions |
 | 3 | **Branch** | New branch first, *then* edit |
 | 4 | **Hand over** | Leave it uncommitted for the owner to review |
 
@@ -29,13 +29,16 @@
 A plan decides everything; an implementer decides nothing. The header names its author on a
 **`Planned by:`** line (the orchestrator reads the author's model family from it).
 
-## Gate 2 — Ask before implementing
+## Gate 2 — Review, then go
 
-The plan is reviewed by a **different model family** than the planner's, or by the owner. Then ask,
-**in so many words**, whether to implement it — and stop.
+The plan is reviewed by a **different model family** than the planner's, then read back by the
+implementer's model. The owner's approval of the preview and the understanding (gate 1) is the go for the
+whole run: the executor judges the findings, fixes what needs no decision, approves and implements without
+asking again, and asks the owner only for a decision - `skills/orchestrate/SKILL.md`. Questions belong to
+gate 1, at the latest to review; none stops an implementation.
 
-- A plan is not permission. An approval covers one plan, or one phase of it.
-- "do it", "go ahead", «بزن بریم», «پیاده‌سازی کن» are approval. A question or a comment is not.
+- Work done by hand outside the orchestrator still asks, in so many words, whether to implement - and waits.
+  "do it", "go ahead", «بزن بریم», «پیاده‌سازی کن» are approval. A question or a comment is not.
 - Read-only work (reading, answering, reviewing, writing an understanding, a preview or a plan file)
   needs no approval.
 
@@ -48,9 +51,10 @@ git switch -c <person>/<topic>
 From the current local HEAD. Lowercase; no branch may be a prefix of another. Look first —
 `git worktree list`, `git status`: changes you did not make mean another session is probably live;
 say so and offer a worktree (worktrees only on request). Never `git stash`.
-**Dirty means code.** Only uncommitted changes to code, config and tests make a tree dirty. Uncommitted
-Markdown (plans, knowledge docs, notes) does not: the owner often writes the next plan while another is
-being implemented. Leave it untouched and never copy it from the working tree.
+**Dirty means code.** Uncommitted plans, previews, ideas, research and session logs
+(`.orchestra/plans/`, `.orchestra/ideas/`, `.orchestra/research/`, `.ai/context/`) never make a tree dirty: the
+engine ignores them at gate 3 and in a phase's changed files. The owner often writes the next plan while
+another is being implemented. Leave them untouched and never copy them from the working tree.
 
 ## Gate 4 — Hand it over uncommitted
 

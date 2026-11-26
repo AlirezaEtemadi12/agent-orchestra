@@ -24,7 +24,7 @@
 
 ## The rules that bite first
 
-1. **Understanding, preview, plan; then ask, branch, hand over uncommitted** — [`workflow.md`](.orchestra/workflow.md).
+1. **Understanding, preview, plan; then review, branch, hand over uncommitted** — [`workflow.md`](.orchestra/workflow.md); the executor's procedure is [`skills/orchestrate`](.orchestra/skills/orchestrate/SKILL.md).
 2. **The orchestrator never depends on the dashboard.** A run works the same with the dashboard down;
    reporting to it is fire-and-forget — [ADR 0002](.ai/decisions/0002-runner-reports-dashboard-never-commands.md).
 3. **Read-only first; writes only through setup.** The dashboard shows and compares; it does not approve,

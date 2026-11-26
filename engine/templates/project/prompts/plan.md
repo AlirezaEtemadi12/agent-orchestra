@@ -10,8 +10,8 @@ Write two things, in this order:
 
 Rules for the plan:
 
-- Decide everything. The executor decides nothing: if you leave a choice open, it stops and asks, and
-  the gate is wasted.
+- Decide everything. The executor answers what the plan, the code and the docs settle and reports what it chose;
+  only a real product choice comes back to the owner, before implementation.
 - Name every file with its full path and what changes in it, one row per file. A file you do not name
   will not be touched.
 - Every gate is a command whose exit code is the answer. Write the command, not "run the tests".

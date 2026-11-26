@@ -51,7 +51,11 @@
 - **setup** (plan 0012, [ADR 0009](../decisions/0009-local-app-sets-projects-up.md)) — `POST
   api/projects/setup/plan` (a dry run) and `/apply` (recomputes the plan, then writes): the project's
   `.orchestra/` files from `engine/templates/project/`, its `orchestrator.json` and git-ignored
-  `orchestrator.local.json`, then the project entry and import. This is the only write into a project folder.
+  `orchestrator.local.json`, then the project entry and import. Re-running it updates the files the template
+  owns (skills, `claude-skills`, prompts, `run.ps1`) when their text before the project's own section differs
+  from the template, keeps that section unchanged, records `templateVersion` in `orchestrator.json`, and hands
+  over the `CHANGES.md` prompt for the files the project owns (plan 0016 D8-D9). This is the only write into a
+  project folder.
 - **engine/** — the orchestrator itself, once for every project: `run.ps1`, `lib/` (agents, bus,
   gates, pools), `refresh-graph.ps1`, the offline suite and the conductor docs. A project keeps its
   `orchestrator.json`, its `runs/`, a git-ignored `orchestrator.local.json` with `enginePath` (and
@@ -67,7 +71,9 @@
 2. **The runner never reads from the dashboard** while a run is in flight. Settings reach it as an
    exported file (`<profilesPath>/<id>.json`), before the run starts (plan 0006).
 3. **The dashboard writes into a project folder only through setup** (plan 0012), and only what §4 D7 of
-   that plan allows. Everything else about a project stays the owner's, and the optional knowledge prompt
+   that plan allows - plus, since plan 0016 D8-D9, the template-owned files (skills, `claude-skills`, prompts,
+   `run.ps1`), rewritten with the project's own section kept byte for byte, and `templateVersion` in
+   `orchestrator.json`. Everything else about a project stays the owner's, and the optional knowledge prompt
    is still an agent's job ([ADR 0005](../decisions/0005-ai-is-knowledge-orchestra-is-work.md)). The
    database indexes files; it is never their only copy.
 

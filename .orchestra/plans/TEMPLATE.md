@@ -8,8 +8,9 @@
 **Planned by:** <model>, <date>. **Executor:** another agent, ideally a cheaper model.
 **Plan review:** <the reviewing model, or the owner> — a **different model family** than the planner's.
 **Decided by:** <who>, <date>. Every choice below is already decided — **decide nothing new.** If reality
-contradicts this plan, STOP and ask.
-**Branch:** `alireza/<topic>` — named here; the implementer creates it.
+contradicts this plan: a line number or a name that moved - follow the plan's intent and say so in the phase
+report; a real contradiction - answer BLOCKED with the reason.
+**Branch:** `alireza/<topic>` — named here; the orchestrator creates it at the first phase.
 **Base:** `<branch>` @ `<short hash>`
 **Companion:** <a plan in another repo, or `None`>
 **Steps changed:** <`None`, or what the owner added or dropped from the default workflow for this plan>
@@ -33,8 +34,9 @@ running app: where to go, what to do, what they should see; failure paths includ
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): branch before the first edit; never
-   commit/push/merge unless asked in that message; one phase = one uncommitted diff.
+1. Follow [`../../workflow.md`](../../workflow.md): the orchestrator creates and checks out the
+   branch - create, switch or delete none; never commit/push/merge unless asked in that message; one
+   phase = one uncommitted diff.
 2. <anything this plan specifically needs>
 
 ### Baseline
@@ -57,7 +59,10 @@ running app: where to go, what to do, what they should see; failure paths includ
 
 ## 6. Per-file specification
 ## 7. Tests
-## 8. Stop and ask
+## 8. Blocked
+
+<what makes a phase BLOCKED: a real contradiction with the code. The executor answers questions; nothing here
+waits for the owner.>
 ## 9. Phases
 
 <Per phase: steps · **Gate** (the build/test commands). Phases run back to back, with no stop between them

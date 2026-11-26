@@ -6,6 +6,7 @@
         "repos": "  - Repo: ."
     },
     "planFiling": "number",
+    "templateVersion": 1,
     "repos": {
         "Project-Orchestra": "."
     },

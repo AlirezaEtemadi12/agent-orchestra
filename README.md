@@ -13,7 +13,7 @@ plan → independent review → read-back → approval → implementation (cheap
 - A **planner** writes a plan that decides everything; an implementer decides nothing.
 - A reviewer from a **different model family** reviews the plan.
 - A **read-back** makes the implementer restate the plan before it touches a file.
-- **You** approve, explicitly. The result is handed over uncommitted.
+- **You** approve the preview and the plan's understanding; the executor then approves and implements without asking again. The result is handed over uncommitted.
 
 ## What is in this repository
 
@@ -68,9 +68,12 @@ safe to run again: every row reads "already there" and nothing is written. On an
 **Check setup** on the projects list opens the same screen.
 
 Two things may change in a project that already has them: `.orchestra/orchestrator.json` gets a `report`
-block only when it has none, and the git-ignored `.orchestra/orchestrator.local.json` gets `enginePath`,
-`profilesPath` and the report token. Nothing else is touched and nothing is committed. Reporting is
-fire-and-forget: if the dashboard is down, the run still works the same way.
+block only when it has none (and records `templateVersion`, its own row), and the git-ignored
+`.orchestra/orchestrator.local.json` gets `enginePath`, `profilesPath` and the report token. Setup also
+updates the files the template owns — the skills, `claude-skills`, the prompts and `run.ps1` — when their
+text before the project's own section differs from the template, keeping that section unchanged. Nothing
+else is touched and nothing is committed. Reporting is fire-and-forget: if the dashboard is down, the run
+still works the same way.
 
 ### 3. Run a task
 
@@ -79,7 +82,7 @@ Each command prints a summary that ends with a `next:` line naming the next comm
 | Step | Command | What happens |
 |---|---|---|
 | Plan | `run.ps1 new T-APP-001 MyRepo "what to do"` | A planner writes the plan. A model from another family reviews it, and the implementer's model reads it back. |
-| Approve | `run.ps1 approve T-APP-001` | You approve. The engine creates the branch. |
+| Approve | `run.ps1 approve T-APP-001` | The executor approves under your go on the preview. The engine creates the branch. |
 | Implement | `run.ps1 implement T-APP-001 1` | A cheaper model implements phase 1, which is left uncommitted. |
 | Verify | `run.ps1 verify T-APP-001` | The engine runs the plan's gates and a verifier model. |
 | Close | `run.ps1 close T-APP-001` | The engine files the plan. Committing and merging stay with you. |

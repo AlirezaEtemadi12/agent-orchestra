@@ -46,11 +46,10 @@ other's context:
   Then it hands off; it does not run the loop itself.
 - **Session B — the executor (Sonnet, a fresh session).** Runs `run.ps1 new -PlanFile …` and the whole
   review → read-back → revise → approve → implement → verify loop. It reads only the `=== SUMMARY ===`
-  block, never full outputs. On findings it triages: a **mechanical** fix it applies to the plan itself;
-  one that **touches a decision** it stops on and gives the owner a short note to take back to Session A;
-  one that is **wrong** it rejects in one line. A version it wrote itself carries its own
-  `**Planned by:**` line (e.g. `Claude Sonnet 5.5`), so gate 2 still picks a different-family reviewer. It approves
-  and implements under the owner's standing go (step 6 below): no second approval, no go per phase.
+  block, never full outputs. It judges every finding, fixes what needs no decision, approves, implements and verifies without
+  asking - the procedure is the project's .orchestra/skills/orchestrate/SKILL.md, and this file does not restate
+  it. A version it wrote itself carries its own **Planned by:** line (e.g. Claude Sonnet 5.5), so gate 2 still
+  picks a different-family reviewer.
 
 **Quota.** The Go pools (GLM, MiMo, DeepSeek) share one account-wide cap. When a Go hop reports the cap is
 spent, the whole pool is marked exhausted and every other Go hop of that chain is skipped without a call;
@@ -133,19 +132,13 @@ without `-Retry` skips the automatic hops until the answer is stored.
      `**Planned by:** <model>, <date>` to the plan, then rerun. Pass `-PlanFamily <family>` only when
      the owner says the author is not a model (e.g. `-PlanFamily human` for a plan the owner wrote).
 
-5. **Read the summary.** On review FINDINGS: read the artifact, decide which findings are real, fix the
-   plan file (`<taskId>.plan.v2.md`), and run `run.ps1 revise <taskId> -PlanFile <v2> -NoReadBack`.
-   Findings you reject: say why to the user in one line each. Three revision rounds is normally the
-   limit; after that, bring the disagreement to the user.
+5. **Read the summary.** On review FINDINGS: judge and fix the plan as the
+   orchestrate skill's steps 2-3 say, then run.ps1 revise <taskId> -PlanFile <plan> -NoReadBack.
 
 5b. **Read-back only after the review passes (owner's rule, 2026-11-16).** A fresh read-back explores the
    repo and takes ~25 min; a review takes 1-5 min. So review rounds run with `-NoReadBack`, and only once
    the review is PASS does `run.ps1 readback <taskId>` run.
-   - PASS, or nits only: approve (step 6); the nits go into the approve notes, not into a new version.
-   - A blocker or should: fix the plan and `run.ps1 revise <taskId> -PlanFile <vN>` **without**
-     `-NoReadBack`. Every later review, read-back, implement and verify continues its own session from
-     the cache with only the plan diff since the version that session last saw, however many versions
-     lie between (up to `sessions.maxFollowUps` turns per session).
+   - Its findings are judged like the review's (orchestrate skill, step 4).
    - At most 10 read-backs per run; past that, bring the disagreement to the owner. (The owner may lower
      it to 2 if long loops start to hurt.)
    - Who does what (owner's choice, 2026-11-17): the **review** runs on the implementer's own model
@@ -154,17 +147,14 @@ without `-Retry` skips the automatic hops until the answer is stored.
      `verify` the GLM read-back session, so each keeps its cache; when the role changes in a session it
      gets that role's full instructions, not a short follow-up.
 
-6. **Approve - the owner's standing go (owner's rule, 2026-11-15).** The owner's confirmation in step 3b
-   is the approval. When the latest review is PASS and the read-back has no blocker and no should
-   (nits are fine; after read-back 2, step 5b's notes rule applies), run `run.ps1 approve <taskId> ["notes"]` yourself, without asking again; put any
-   amendments the owner stated into the notes verbatim. Ask instead only when a finding touches a
-   decision, or you overruled a blocker/should — then wait for the owner's word.
+6. **Approve** - the orchestrate skill, step 5: no second approval.
 
 7. **Implement every phase, then verify once.** `run.ps1 implement <taskId> 1` (background), then 2, 3 …
    to the last phase, without asking between phases; then **one** `run.ps1 verify <taskId>` at the end.
    After each phase read its summary line and go on only if it is DONE/PASS with 0 violations and no
-   file outside the plan. **Stop and report** on: an implementer question (NEED_INPUT) or a manual DEFER,
-   BLOCKED, a violation, a file outside the plan, a crash, or a verify FAIL. Report at the end from the
+   file outside the plan. An implementer question, a BLOCKED phase
+   and a failed verify are handled as the orchestrate skill's step 6 says; **stop and report** on a manual DEFER,
+   a violation, a file outside the plan, a crash, or a verify still failing after its fix round. Report at the end from the
    summary: per phase verdict and changed files; verify verdict and gates; the usage block. While a long
    hop runs, give the user `run.ps1 watch <taskId>` instead of asking them to wait silently - it is free
    and shows what the hop is reading right now.
@@ -202,8 +192,9 @@ without `-Retry` skips the automatic hops until the answer is stored.
   merged first calls a route that does not exist yet.
 - **Two plans in one repo run in parallel only when their file manifests share no file**, and each in its
   own worktree (the orchestrator refuses a dirty tree, so two runs in one checkout stop each other).
-  Otherwise they run one after the other. That clean-tree check (gate 3) ignores uncommitted records
-  under `.ai/plans/` and `.ai/context/` (plans and session logs, not code), so they never block it.
+  Otherwise they run one after the other. That clean-tree check (gate 3) always ignores uncommitted plans, previews,
+  ideas, research and session logs (.orchestra/plans/, .orchestra/ideas/, .orchestra/research/, .ai/context/) in
+  every project; `cleanTree.ignore` in orchestrator.json only adds to them.
 - **Phases of one plan never run in parallel**: each builds on the one before.
 - **Start parallel runs freely; the orchestrator queues them.** A `free` pool runs one hop at a time
   across every run, and a waiting run prints whom it is waiting for. Do not hand-stagger runs, and do not
@@ -214,8 +205,8 @@ without `-Retry` skips the automatic hops until the answer is stored.
 
 ## When something goes wrong
 
-- `Violation` / `VerifyFailed`: report what the summary says, show the relevant diff lines, propose the
-  fix; do not fix silently.
+- `Violation`: report what the summary says, show the relevant diff lines, propose the fix; do not fix silently.
+  `VerifyFailed`: the fix round of the orchestrate skill, step 6.
 - A hop failed and the chain fell back: mention which model actually served the role.
 - **A hop is slow: do not poll it yourself.** Start `run.ps1 watch <taskId>` (bare `watch` shows every
   running task) and point the user at it. It prints elapsed time, the median of the previous runs of

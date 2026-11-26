@@ -88,8 +88,11 @@ USAGE
                                               gate 2: freeze plan.approved.md (+ your notes), pick the branch
   run.ps1 new -PlanFile <folder>/plan.md       plan 0013: the plan's own header gives the id, the repos and
                                               the task text; the plan folder name is the run id
-  run.ps1 implement <taskId> [phase] [-Force] gate 3: orchestrator creates the branch, agent edits, checks run
+  run.ps1 implement <taskId> [phase] ["answer"] [-Force]
+                                              gate 3: orchestrator creates the branch, agent edits, checks run
                                               (saying "implement" on an awaiting plan is its approval)
+                                              "answer": the executor's reply to the phase's NEED_INPUT; a run
+                                              that failed verify also passes the reason
   run.ps1 verify <taskId>                     gate 4: run verifyCommands, verifier reads diff -> PASS/FAIL
   Every command except help/agents/health/close ends with a short "=== SUMMARY ===" block.
   -NoReadBack skips the automatic read-back after a PASS review.
@@ -591,7 +594,7 @@ function Write-RunSummary {
         'Approved'         { "implement $id 1" }
         'Implemented'      { "verify $id" }
         'Verified'         { "close by hand (commit? merge? delete branch?) or implement $id <next phase>" }
-        'VerifyFailed'     { "fix, or implement $id <phase> again, then verify $id" }
+        'VerifyFailed'     { "implement $id <last phase> (it carries the failure), then verify $id" }
         'Violation'        { "inspect git, fix by hand; then verify $id or implement $id <phase> -Force" }
         default            { "status $id" }
     }
@@ -1357,6 +1360,22 @@ function Get-ImplementPhase {
     return ''
 }
 
+function Get-VerifyFailureText {
+    # Plan 0016 D11: the last verify's gate summary, the tail of its gate output and of the verifier's
+    # report. Read from the run's outbox; a missing file is simply left out.
+    param($Ctx, [string]$TaskId, $State)
+    $dir = Join-Path (Join-Path (Get-TaskDir $Ctx $TaskId) 'outbox') 'verifier'
+    $tail = { param($f, $n) if (Test-Path -LiteralPath $f) { $t = [string](Get-Content -LiteralPath $f -Raw -Encoding UTF8); if ($t.Length -gt $n) { $t.Substring($t.Length - $n) } else { $t } } else { '' } }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.AppendLine('### The last verify FAILED - fix what made it fail, only in files the plan names')
+    if ($State.verify) { [void]$sb.AppendLine("Gates: $($State.verify.gates). Verifier verdict: $($State.verify.modelVerdict).") }
+    $g = & $tail (Join-Path $dir 'gates.md') 12000
+    if ($g) { [void]$sb.AppendLine(); [void]$sb.AppendLine('Gate output (tail):'); [void]$sb.AppendLine($g) }
+    $v = & $tail (Join-Path $dir 'verify.md') 6000
+    if ($v) { [void]$sb.AppendLine(); [void]$sb.AppendLine("Verifier's report (tail):"); [void]$sb.AppendLine($v) }
+    return $sb.ToString().TrimEnd()
+}
+
 function Get-QueuedRuns {
     # D10: runs whose current hop is waiting for a pool slot, read from their progress.json. Filesystem
     # only - no model, no lock, nothing claimed.
@@ -1753,8 +1772,8 @@ function Cmd-Close {
 }
 
 function Cmd-Implement {
-    param($Ctx, [string]$TaskId, [string]$Phase, [switch]$Force, [switch]$Retry, [switch]$AllowImplicitApproval)
-    if (-not $TaskId) { throw 'usage: run.ps1 implement <taskId> [phase]' }
+    param($Ctx, [string]$TaskId, [string]$Phase, [switch]$Force, [switch]$Retry, [switch]$AllowImplicitApproval, [string]$Notes)
+    if (-not $TaskId) { throw 'usage: run.ps1 implement <taskId> [phase] ["answer"]' }
     if (-not $Phase) { $Phase = '1' }
     $state = Get-TaskState -Ctx $Ctx -TaskId $TaskId
     Write-ProfileVersionLine $Ctx $TaskId
@@ -1791,8 +1810,7 @@ function Cmd-Implement {
             # Gate 3 in code: clean tree, then the orchestrator itself branches before any agent edit.
             # D11: records under cleanTree.ignore (plans, session logs) never block; they are remembered
             # so the post-checks and the verifier do not mistake them for this run's work.
-            $ignore = @()
-            if ($Ctx.Config.PSObject.Properties['cleanTree'] -and $Ctx.Config.cleanTree.PSObject.Properties['ignore']) { $ignore = @($Ctx.Config.cleanTree.ignore) }
+            $ignore = Get-CleanTreeIgnore $Ctx
             # D8: the engine writes the plan's own Status line, so that one file never blocks gate 3 and is
             # never counted as the implementer's change.
             if ($state.PSObject.Properties['planFile'] -and $state.planFile) {
@@ -1829,6 +1847,10 @@ function Cmd-Implement {
 
         $before = Get-WorkspaceFingerprint $Ctx
         $phaseLines = "Phase to execute: $Phase`nBranch (already created and checked out by the orchestrator): $($state.branch)`nRepo root: $repoPath`nYour cwd is the workspace root. Run all git commands against the repo root above, e.g. git -C `"$repoPath`" <args>."
+        # Plan 0016 D4/D11: the executor's answer, and why the last verify failed, travel with the phase -
+        # in the full prompt and in a continued session alike ($phaseLines is in both).
+        if ($Notes) { $phaseLines += "`n`n### The executor's answer for this phase (authoritative where the plan is silent)`n$Notes" }
+        if ($state.status -eq 'VerifyFailed') { $phaseLines += "`n`n" + (Get-VerifyFailureText -Ctx $Ctx -TaskId $TaskId -State $state) }
         $extra = "Approved plan (frozen; follow it, including the APPROVED AMENDMENTS):`n`n$planText`n`n$phaseLines"
         $prompt = New-RolePrompt -Ctx $Ctx -Role 'implementer' -Repo $repo -Task $state.task -Extra $extra -Branch $state.branch
         Write-Host "gate 3: implementing phase $Phase..." -ForegroundColor Cyan
@@ -1905,11 +1927,16 @@ function Cmd-Implement {
         $commits = (Invoke-Git $repoPath @('rev-list', '--count', "$($state.baseSha)..HEAD")).Stdout
         if ([int]$commits -gt 0) { $violations += "$commits commit(s) made" }
         $changed = @(Get-GitChangedFiles $repoPath $state.baseSha)
+        # Plan 0016 D10: a plan, preview or session log written while this phase ran is not its work -
+        # unless the approved plan names that path itself.
+        $mentions = @(Get-PlanPathMentions $planText $repo)
+        $recIgnore = Get-CleanTreeIgnore $Ctx
+        $changed = @($changed | Where-Object { -not (Test-FingerprintIgnoredLine -Path $_ -Ignore $recIgnore) -or @(Get-FilesOutsidePlan -Changed @($_) -Mentions $mentions).Count -eq 0 })
         # D11: a record already uncommitted before this run is not this run's work; drop it from both lists.
         $pre = @()
         if ($state.PSObject.Properties['preexistingDirty']) { $pre = @($state.preexistingDirty | Where-Object { $_ }) }
         if ($pre.Count) { $changed = @($changed | Where-Object { $pre -notcontains $_ }) }
-        $outside = @(Get-FilesOutsidePlan -Changed $changed -Mentions (Get-PlanPathMentions $planText $repo))
+        $outside = @(Get-FilesOutsidePlan -Changed $changed -Mentions $mentions)
         if ($pre.Count) { $outside = @($outside | Where-Object { $pre -notcontains $_ }) }
         $iv = Get-Verdict $impl.Result.Stdout
         $ik = if ($iv) { $iv.Kind } else { 'NONE' }
@@ -1981,6 +2008,8 @@ function Cmd-Verify {
             }
         }
         $gateText = if ($cmds.Count) { $gateOut.ToString() } else { "No verifyCommands configured for this repo; nothing was executed. Verify by reading the diff and the repo gate doc only." }
+        # Plan 0016 D11: kept for the fix round - implement on a VerifyFailed run reads it back.
+        Save-Outbox -Ctx $Ctx -TaskId $TaskId -Role 'verifier' -Name 'gates' -Content $gateText | Out-Null
         $maxDiff = [int](Get-CfgValue $Ctx 'defaults' 'maxDiffChars' 60000)
         $perRepo = [Math]::Max(2000, [int]($maxDiff / [Math]::Max(1, $runStates.Count)))
         $diff = (@($runStates | ForEach-Object { "## repo $($_.Repo) (diff against $($_.Base))`n" + (Get-GitDiff $_.Path $_.Base $perRepo) }) -join "`n`n")
@@ -2060,7 +2089,7 @@ function Cmd-Verify {
         Write-Host $v.Result.Stdout
         Write-Host ""
         if ($final -eq 'PASS') { Write-Host "CLOSE by hand, one at a time: commit? merge? delete the branch '$($state.branch)'? Once the plan is filed: close $TaskId. Or: implement $TaskId <next phase>." -ForegroundColor Green }
-        else { Write-Host "not passed. fix by hand, or: implement $TaskId <phase> again, then verify." -ForegroundColor Yellow }
+        else { Write-Host "not passed. implement $TaskId <last phase> carries the failure to the implementer; then verify." -ForegroundColor Yellow }
         Write-RunSummary $Ctx $state
         [void](Write-LedgerEntry $Ctx $state 'verify')
         Write-OpenCodeStats $Ctx
@@ -2097,7 +2126,7 @@ try {
         'close'     { Cmd-Close -Ctx $ctx -TaskId $Arg1 -Force:$Force }
         'watch'     { Cmd-Watch -Ctx $ctx -TaskId $Arg1 -Every $Every -PollSec $PollSec -Once:$Once -ThenResume:$ThenResume -NoReadBack:$NoReadBack }
         'approve'   { Cmd-Approve -Ctx $ctx -TaskId $Arg1 -Notes $Arg2 -Branch $Branch -Force:$Force }
-        'implement' { Cmd-Implement -Ctx $ctx -TaskId $Arg1 -Phase $Arg2 -Force:$Force -Retry:$Retry -AllowImplicitApproval }
+        'implement' { Cmd-Implement -Ctx $ctx -TaskId $Arg1 -Phase $Arg2 -Notes $Arg3 -Force:$Force -Retry:$Retry -AllowImplicitApproval }
         'verify'    { Cmd-Verify -Ctx $ctx -TaskId $Arg1 -Retry:$Retry }
         default     { Show-Usage -Ctx $ctx; exit 2 }
     }

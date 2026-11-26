@@ -4,12 +4,12 @@
 **Created:** 2026-11-26 · **Updated:** 2026-11-26 · **Done:** —
 **Preview:** [`preview.html`](preview.html) — approved by the owner in the chat on 2026-11-26, with the changes the owner asked for already in it (D1, D4, D5, D11)
 **Run:** —
-**Planned by:** Claude Opus 5.5, 2026-11-26. **Executor:** another agent, ideally a cheaper model.
-**Plan review:** — (a different model family than the planner's)
+**Planned by:** Claude Sonnet 5.5, 2026-11-26 (review fixes); first written by Claude Opus 5.5, 2026-11-26. **Executor:** another agent, ideally a cheaper model.
+**Plan review:** v1 FINDINGS (blocker 2, should 11, nit 7) by deepseek-v4.1-flash; all judged right and fixed in v2 — (a different model family than the planner's)
 **Decided by:** Alireza, 2026-11-26, in the chat. Every choice below is already decided — **decide nothing new.** If reality
 contradicts this plan, see §8.
 **Branch:** `alireza/executor-goes-on` — named here; the orchestrator creates it at the first phase.
-**Base:** `main` @ `0a5ed0c`
+**Base:** `main` @ `3e84f04`
 **Companion:** None. The other projects receive this through setup (D8, D9), never by an edit from here.
 **Steps changed:** none
 
@@ -57,7 +57,7 @@ contradicts this plan, see §8.
 پلن‌نوشتن هم‌زمان با اجرا دیگر هشدار درخت کثیف نمی‌دهد.
 
 1. Orchestra → Projects → CarChi24 → «بررسی راه‌اندازی» ← ردیف‌های `.orchestra/skills/orchestrate/SKILL.md` و
-   `.orchestra/skills/pick-plan/SKILL.md` با «به‌روز می‌شود»، و ردیف `.orchestra/orchestrator.json` برای نسخهٔ template.
+   `.orchestra/skills/pick-plan/SKILL.md`, `.orchestra/prompts/plan.md`, `.orchestra/prompts/implement.md` با «به‌روز می‌شود»، و ردیف `.orchestra/orchestrator.json` برای نسخهٔ template.
 2. «راه‌اندازی» ← در CarChi24 مهارت‌ها عوض شده‌اند؛ `git diff` نشان می‌دهد بخش «This workspace» در close-plan دست
    نخورده؛ `workflow.md` و قالب پلن دست نخورده‌اند؛ در صفحهٔ نتیجه بخش «هماهنگ کردن workflow.md…» با متن prompt و دکمهٔ
    کپی هست.
@@ -138,16 +138,22 @@ Before the first edit, green and counted (record the counts in the phase-1 repor
 | 2 | `engine/run.ps1` | EDIT |
 | 3 | `engine/tests/offline/run-offline.ps1` | EDIT |
 | 3b | `engine/tests/offline/mock-agent.ps1` | EDIT |
+| 3c | `engine/lib/agents.ps1` | EDIT |
 | 4 | `engine/templates/project/skills/orchestrate/SKILL.md` | EDIT |
 | 5 | `engine/templates/project/skills/pick-plan/SKILL.md` | EDIT |
 | 6 | `engine/templates/project/workflow.md` | EDIT |
 | 7 | `engine/templates/project/plans/TEMPLATE.md` | EDIT |
+| 7b | `engine/templates/project/prompts/plan.md` | EDIT |
+| 7c | `engine/templates/project/prompts/implement.md` | EDIT |
+| 7d | `engine/README.md` | EDIT |
 | 8 | `engine/templates/project/CHANGES.md` | NEW |
 | 9 | `.orchestra/skills/orchestrate/SKILL.md` | EDIT |
 | 10 | `.orchestra/skills/pick-plan/SKILL.md` | EDIT |
 | 10b | `.orchestra/skills/close-plan/SKILL.md` | EDIT |
 | 11 | `.orchestra/workflow.md` | EDIT |
 | 12 | `.orchestra/plans/TEMPLATE.md` | EDIT |
+| 12b | `.orchestra/prompts/plan.md` | EDIT |
+| 12c | `.orchestra/prompts/implement.md` | EDIT |
 | 13 | `.orchestra/orchestrator.json` | EDIT |
 | 14 | `AGENTS.md` | EDIT |
 | 15 | `engine/docs/CONDUCTOR.md` | EDIT |
@@ -165,6 +171,10 @@ Before the first edit, green and counted (record the counts in the phase-1 repor
 | 27 | `ui/src/features/projects/i18n/fa.ts` | EDIT |
 | 28 | `ui/src/features/projects/i18n/en.ts` | EDIT |
 | 29 | `ui/src/features/projects/setup.test.tsx` | EDIT |
+| 30 | `.ai/decisions/0009-local-app-sets-projects-up.md` | EDIT |
+| 31 | `README.md` | EDIT |
+| 32 | `.ai/architecture/overview.md` | EDIT |
+| 33 | `.ai/ci.md` | EDIT |
 
 ## 6. Per-file specification
 
@@ -186,19 +196,15 @@ function Get-CleanTreeIgnore {
     return @(@($script:DefaultCleanTreeIgnore) + $extra | Select-Object -Unique)
 }
 
-function Test-IgnoredRecord {
-    # True when a repo-relative path is under one of the ignore prefixes (forward slashes, case-insensitive).
-    param([string]$Path, [string[]]$Ignore)
-    $p = ($Path -replace '\\', '/').Trim('"')
-    foreach ($i in $Ignore) { if ($i -and $p.StartsWith($i, [System.StringComparison]::OrdinalIgnoreCase)) { return $true } }
-    return $false
-}
 ```
 
 Then replace the three inline reads of `cleanTree.ignore` with `$ignore = Get-CleanTreeIgnore $Ctx`:
 in `Write-DirtyTreeWarning` (the `$ignore = @()` line and the `if` after it) and in `Get-WorkspaceFingerprint`
-(the same two lines). `Get-DirtyPaths` keeps its `-Ignore` parameter but tests with `Test-IgnoredRecord` instead of
-`$rel.StartsWith($p)` (so the match becomes case-insensitive, like the fingerprint's).
+(the same two lines). `Get-DirtyPaths` keeps its `-Ignore` parameter but tests with the existing `Test-FingerprintIgnoredLine`
+instead of `$rel.StartsWith($p)` (case-insensitive, like the fingerprint's); no second matcher is added.
+In `engine/lib/agents.ps1` (`Invoke-Manual`, both `Get-RepoFingerprint $RepoPath` calls, ~lines 549 and 611) pass
+`-Ignore (Get-CleanTreeIgnore $Ctx)`, so a plan or preview saved while a manual answer is pending no longer makes it
+refuse ("repo changed after the prompt"); if `$Ctx` is not in scope there, pass it down from the caller.
 
 **6.1.2 `engine/run.ps1`**
 
@@ -213,7 +219,7 @@ in `Write-DirtyTreeWarning` (the `$ignore = @()` line and the `if` after it) and
            # unless the approved plan names that path itself.
            $mentions = @(Get-PlanPathMentions $planText $repo)
            $recIgnore = Get-CleanTreeIgnore $Ctx
-           $changed = @($changed | Where-Object { -not (Test-IgnoredRecord -Path $_ -Ignore $recIgnore) -or @(Get-FilesOutsidePlan -Changed @($_) -Mentions $mentions).Count -eq 0 })
+           $changed = @($changed | Where-Object { -not (Test-FingerprintIgnoredLine -Path $_ -Ignore $recIgnore) -or @(Get-FilesOutsidePlan -Changed @($_) -Mentions $mentions).Count -eq 0 })
    ```
 
    and change the `$outside = …` line to use `-Mentions $mentions`.
@@ -239,7 +245,7 @@ in `Write-DirtyTreeWarning` (the `$ignore = @()` line and the `if` after it) and
        # report. Read from the run's outbox; a missing file is simply left out.
        param($Ctx, [string]$TaskId, $State)
        $dir = Join-Path (Join-Path (Get-TaskDir $Ctx $TaskId) 'outbox') 'verifier'
-       $tail = { param($f, $n) if (Test-Path -LiteralPath $f) { $t = Get-Content -LiteralPath $f -Raw -Encoding UTF8; if ($t.Length -gt $n) { $t.Substring($t.Length - $n) } else { $t } } else { '' } }
+       $tail = { param($f, $n) if (Test-Path -LiteralPath $f) { $t = [string](Get-Content -LiteralPath $f -Raw -Encoding UTF8); if ($t.Length -gt $n) { $t.Substring($t.Length - $n) } else { $t } } else { '' } }
        $sb = New-Object System.Text.StringBuilder
        [void]$sb.AppendLine('### The last verify FAILED - fix what made it fail, only in files the plan names')
        if ($State.verify) { [void]$sb.AppendLine("Gates: $($State.verify.gates). Verifier verdict: $($State.verify.modelVerdict).") }
@@ -320,8 +326,9 @@ merging, pushing and deleting a branch stay the owner's word ("close the plan", 
    revise rounds without a PASS: stop and bring the disagreement to the owner.
 4. **Read-back after a PASS.** `run.ps1 readback <id>`, and judge its findings as in step 2. A fixed blocker
    or should: `run.ps1 revise <id> -PlanFile <plan.md>` (review and read-back again).
-5. **Approve.** Review PASS and a read-back with no blocker and no should: `run.ps1 approve <id> "<the nits,
-   and one line per rejected finding>"`. Do not ask.
+5. **Approve.** Review PASS and a read-back with no blocker and no should: `run.ps1 approve <id> "<the nits>"`
+   (the notes are frozen into the approved plan as amendments that override it, so a rejected finding never goes
+   there - those stay in the report). Do not ask.
 6. **Every phase, then one verify.** `implement <id> 1`, 2, 3 … to the last phase with no stop between them,
    then one `verify <id>`. Show each phase's summary line, not the transcript.
    - **The implementer asks (`NEED_INPUT`).** Never stop for it. Answer from the plan, the code and the
@@ -387,6 +394,8 @@ gate 1, at the latest to review; none stops an implementation.
 
 - Line 10-11: `contradicts this plan, STOP and ask.` → `contradicts this plan: a line number or a name that moved -
   follow the plan's intent and say so in the phase report; a real contradiction - answer BLOCKED with the reason.`
+- §0 rule 1 (`branch before the first edit;`): replace those words with `the orchestrator creates and checks out the
+  branch - create, switch or delete none;` (this repo's `.orchestra/plans/TEMPLATE.md` too).
 - The `**Branch:**` line: `— named here; the implementer creates it.` → `— named here; the orchestrator creates it at
   the first phase.`
 - `## 8. Stop and ask` → `## 8. Blocked`, and the placeholder line under it (add one if there is none):
@@ -422,7 +431,8 @@ Bring this project's `.orchestra/workflow.md` and `.orchestra/plans/TEMPLATE.md`
    instead: a line number or a name that moved - follow the plan's intent and say so in the phase report; a
    real contradiction - answer BLOCKED with the reason. Where it says the implementer creates the branch, say
    the orchestrator creates it at the first phase. A "Stop and ask" section becomes "Blocked": what makes a
-   phase BLOCKED; nothing in it waits for the owner.
+   phase BLOCKED; nothing in it waits for the owner. In §0 rule 1, `branch before the first edit;` becomes `the
+   orchestrator creates and checks out the branch - create, switch or delete none;`.
 4. Remove any other sentence in these two files that tells the executor to wait for the owner before
    approving or implementing, or to stop on an implementer's question.
 
@@ -459,13 +469,14 @@ current):
   ```
 
 - `.orchestra/skills/close-plan/SKILL.md` = the template's `skills/close-plan/SKILL.md`, a blank line, then its
-  current `## This repository` section unchanged (today its general part differs from the template only in where
+  current `## This repository` section minus its last line `**Never push. Never force. Never stash.**` (the template
+  already ends with it) (today its general part differs from the template only in where
   the `**Never push…**` line sits; after this the first setup check finds it current).
 - `.orchestra/workflow.md`: the same three changes as §6.2.3 (row 2, gate 2, the dirty-means-code sentences),
   keeping its `alireza/<topic>` and the Persian «فهم من از درخواست» wording elsewhere; in its gate 2 text keep the
   `«بزن بریم», «پیاده‌سازی کن», «بساز», "do it"` list it has today and the line `A reviewer outside the orchestrator
   starts from [`prompts/review-plan.md`](prompts/review-plan.md).` after the first paragraph.
-- `.orchestra/plans/TEMPLATE.md`: the same three changes as §6.2.4.
+- `.orchestra/plans/TEMPLATE.md`: the same four changes as §6.2.4 (the §0 rule 1 wording, the `**Branch:**` line, the header's contradiction sentence, `## 8`).
 - `.orchestra/orchestrator.json`: add `"templateVersion": 1` after `"planFiling": "number",`.
 
 **6.2.7 `AGENTS.md`** — rule 1 becomes:
@@ -487,6 +498,10 @@ current):
   violation, a file outside the plan, a crash, or a verify FAIL.` with `An implementer question, a BLOCKED phase
   and a failed verify are handled as the orchestrate skill's step 6 says; **stop and report** on a manual DEFER,
   a violation, a file outside the plan, a crash, or a verify still failing after its fix round.`
+- In "Running plans in parallel", replace the sentence saying the clean-tree check (gate 3) ignores uncommitted records
+  under `.ai/plans/` and `.ai/context/` with: `That clean-tree check (gate 3) always ignores uncommitted plans, previews,
+  ideas, research and session logs (.orchestra/plans/, .orchestra/ideas/, .orchestra/research/, .ai/context/) in
+  every project; cleanTree.ignore in orchestrator.json only adds to them.`
 - In "When something goes wrong", the `Violation` / `VerifyFailed` bullet becomes: `Violation: report what the
   summary says, show the relevant diff lines, propose the fix; do not fix silently. VerifyFailed: the fix round
   of the orchestrate skill, step 6.`
@@ -495,12 +510,41 @@ current):
 
 - In "The flow" block replace `-> user approves in chat -> conductor runs approve [notes]     (plan.approved.md frozen, sha256)`
   with `-> conductor approves (the owner's go was the preview) (plan.approved.md frozen, sha256)`.
+- Replace the sentence about "uncommitted records under `.ai/plans/` and `.ai/context/`" with the same four prefixes,
+  "in every project; `cleanTree.ignore` only adds".
 - Decision 3 becomes: `3. **Questions are settled up front.** While the plan is written, at the latest in review.
   Answers in the code or docs are the conductor's job; product decisions are the user's. During implementation
   the executor answers the implementer itself and reports what it chose (the orchestrate skill, step 6).`
 - Decision 6 becomes: `6. **One go per run.** The owner's approval of the preview and the understanding is the
   go; the executor approves and implements without asking again. Nothing is ever committed by the orchestrator;
   commit, merge and push happen on the owner's word (close-plan).`
+
+**6.2.10 Prompts, template README, and the docs setup touches** (D1, D4, D6, D8):
+
+- `engine/templates/project/prompts/plan.md` and `.orchestra/prompts/plan.md`: the line `- Decide everything. The
+  executor decides nothing: if you leave a choice open, it stops and asks, and the gate is wasted.` becomes
+  `- Decide everything. The executor answers what the plan, the code and the docs settle and reports what it chose;
+  only a real product choice comes back to the owner, before implementation.`
+- `engine/templates/project/prompts/implement.md` and `.orchestra/prompts/implement.md`: `Where the plan and the code
+  disagree, stop and say so; do not pick the one you prefer.` becomes `Where a line number or a name moved, follow the
+  plan's intent and say so in your report; a real contradiction with the code is BLOCKED with the reason - do not pick
+  the one you prefer.` Likewise `A file outside it is a stop-and-ask, not an improvisation.` becomes `A file outside it
+  is BLOCKED with the reason, not an improvisation.`
+- `engine/README.md`: one sentence that `templates/project/CHANGES.md` is read by setup and never copied into a project
+  (a template-folder file, not a `.orchestra/` one).
+- `README.md`: line 16 `- **You** approve, explicitly.` becomes `- **You** approve the preview and the plan's understanding; the executor then approves and implements without asking again.`; the Approve row `You approve. The engine creates the branch.` becomes `The executor approves under your go on the preview. The engine creates the branch.`; and the paragraph "Two things may change in a project that already has them" says that setup also updates
+  the files the template owns (skills, `claude-skills`, prompts, `run.ps1`) keeping the project's own section, and records
+  `templateVersion` in `orchestrator.json` (its own row); "Nothing else is touched" stays.
+- `.ai/architecture/overview.md`: in the setup bullet and in data-flow rule 3, add that setup updates template-owned
+  files and hands over the CHANGES prompt (plan 0016 D8-D9).
+- `.ai/decisions/0009-local-app-sets-projects-up.md`: ADRs are amended, not rewritten - add a header line (next to the
+  `Status:` line, as ADR 0005 does) `**Amended:** 2026-11-26 - plan 0016: the write policy also allows updating a template-owned file (skills, claude-skills,
+  prompts, run.ps1) when its text before the project section differs from the template, keeping the project section
+  unchanged, and recording templateVersion in orchestrator.json - each its own row; project-owned files are still
+  never overwritten.`
+- `README.fa.md` mirrors README.md (lines ~22, ~79-82, ~91) and is **not touched**: the Persian is the owner's (AGENTS.md
+  rule 6). The phase-2 report names those lines so the owner updates them.
+- `.ai/ci.md`: after each phase, update its table with the real counts from the gate output (the file's own rule).
 
 **Removed by this plan** (for the hand-over): "Never approve on the owner's behalf" and "A NeedsInput stop is a
 real question for the owner" (orchestrate skill, here and in the template); "Never approve" and "only after the
@@ -527,9 +571,9 @@ public static bool IsTemplateOwned(string relative) =>
 public static (string Head, string Section) SplitProjectSection(string text)
 ```
 
-`SplitProjectSection` normalizes `\r\n` to `\n`, finds the first line equal to one of the three headings, and
+`SplitProjectSection` splits on `\n`, compares each line with its trailing `\r` removed (the skills here are CRLF), finds the first line equal to one of the three headings, and
 returns the text before it (trailing blank lines trimmed) and the rest (from the heading, unchanged). No heading:
-`(text with trailing blank lines trimmed, "")`. Also exclude `CHANGES.md` from `Files` in `Enumerate` (it is read by
+`(text with trailing blank lines trimmed, "")`. It does not rewrite line endings: the section is returned exactly as read, so applying an update keeps it byte for byte. Also exclude `CHANGES.md` from `Files` in `Enumerate` (it is read by
 setup, never copied).
 
 **6.3.2 `TemplateChanges.cs`** (NEW) — `public sealed record TemplateChange(int Number, string Title, string Body);`
@@ -561,8 +605,10 @@ and `public static class TemplateChanges` with:
   change list.
 - `Execute`: for an `update` row whose Id is a template file, write `template + "\n\n" + section` when the project
   section is non-empty, else the template bytes unchanged (keep the template's own line endings for the head).
-  For `TemplateVersion`: set `templateVersion` in `orchestrator.json` to `Latest` with the same JsonNode read/write
-  `AddReportBlock` uses; return the row's detail.
+  For `TemplateVersion`: set `templateVersion` in `orchestrator.json` to `Latest` by inserting `"templateVersion": N` as bytes after the
+  `"planFiling"` line (a comma added only when that line has none), or after the first `{` when the key is absent
+  (like `AddReportBlock`), or by replacing the number when `templateVersion` exists - the same byte-insertion approach `AddReportBlock`
+  uses, so the rest of the file stays byte-identical; return the row's detail.
 - `RenderConfig` (new project): write `"templateVersion": <Latest>` after `planFiling`.
 - `SetupResultDto` gets `RulesPrompt`: `TemplateChanges.Prompt(changes, oldVersion)` when the `TemplateVersion` row
   was applied successfully, else `""`.
@@ -590,7 +636,7 @@ and `public static class TemplateChanges` with:
 - `fa.ts`, under `setup`, after `knowledge` — copy exactly:
   `"rules": "هماهنگ کردن workflow.md و قالب پلن با قانون‌های تازه — این متن را به ایجنت همین پروژه بدهید"`
 - `en.ts`, the same place: `"rules": "Bring workflow.md and the plan template up to the new rules — give this to an agent in this project"`
-- `setup.test.tsx`: a result with a `rulesPrompt` shows the summary and the text; a result with `rulesPrompt: ''`
+- `setup.test.tsx`: add `rulesPrompt: ''` to the shared apply-response fixture (lines ~78-82) so the existing tests keep passing; a result with a `rulesPrompt` shows the summary and the text; a result with `rulesPrompt: ''`
   does not.
 
 ## 7. Tests
@@ -607,8 +653,9 @@ New: T20, T21, T22 (engine); `TemplateChangesTests`, the planner and applier cas
 
 **Phase 1 — Engine.** §6.1. **Gate:** `powershell -NoProfile -File engine/tests/offline/run-offline.ps1`.
 
-**Phase 2 — Rules.** §6.2. **Gate:** the offline suite again (T17 reads CONDUCTOR); `git diff --stat` touches only
-manifest rows 4-16.
+**Phase 2 — Rules.** §6.2. **Gate:** the offline suite again (T17 reads CONDUCTOR); take `git status --short` before the phase and
+after it: the paths that differ are only manifest rows 4-16 (including 10b), 7b-7d, 12b, 12c and 30-33. (The engine's own
+changed list is cumulative from the base, so it cannot show this.)
 
 **Phase 3 — Setup API.** §6.3. **Gate:** `cd api; dotnet build Orchestra.slnx -warnaserror; dotnet test Orchestra.slnx`.
 

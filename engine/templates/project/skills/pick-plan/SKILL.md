@@ -18,11 +18,11 @@ Triggers: "plans", «پلن‌ها», "pick a plan", "what's open".
    | no run, plan `Draft` | `run.ps1 new -PlanFile <folder>/plan.md` |
    | `Planning` / `Reviewing` | `run.ps1 status <id>` and wait |
    | `NeedsInput` | show the question |
-   | `AwaitingApproval` | show the review verdicts and say: approve, or say "implement" |
-   | `Approved` / `Implemented` | `implement <id> <next phase>` - only after the owner says implement |
+   | `AwaitingApproval` | go on as `skills/orchestrate/SKILL.md` steps 2-5 say |
+   | `Approved` / `Implemented` | `implement <id> <next phase>` (the owner's pick is the go) |
    | `Implemented` with every phase done | `verify <id>` |
-   | `VerifyFailed` | show the failing gate |
+   | `VerifyFailed` | the fix round of `skills/orchestrate/SKILL.md` step 6 |
    | `Verified` | say "close the plan" |
 
-4. **Never approve.** This skill never approves, never implements on its own, and never pushes. Every
-   command it runs and every argument is in `engine/docs/CONDUCTOR.md`.
+4. **Go on, never close.** Once the owner picks, the run continues as `skills/orchestrate/SKILL.md` says. This
+   skill never commits, merges or pushes. Every command it runs and every argument is in `run.ps1 help`.

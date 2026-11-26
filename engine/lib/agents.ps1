@@ -546,7 +546,7 @@ function Invoke-Manual {
     $wsFile = Join-Path $inbox "$Key.workspace.json"
 
     if ((Test-Path -LiteralPath $answerFile) -and (Get-Item -LiteralPath $answerFile).Length -gt 0) {
-        $now = if ($RepoPath) { Get-RepoFingerprint $RepoPath } else { '' }
+        $now = if ($RepoPath) { Get-RepoFingerprint $RepoPath -Ignore (Get-CleanTreeIgnore $Ctx) } else { '' }
         $then = if (Test-Path -LiteralPath $fpFile) { (Get-Content -LiteralPath $fpFile -Raw).Trim() } else { '' }
         if (-not $isImpl -and $then -and $now -ne $then) {
             # Plan 0011 D7: a value written by an older engine (no "v2:" prefix) is not comparable with a
@@ -608,7 +608,7 @@ function Invoke-Manual {
         }
         elseif ($RepoPath) {
             $tmpFp = "$fpFile.tmp"
-            Set-Content -LiteralPath $tmpFp -Value (Get-RepoFingerprint $RepoPath) -Encoding UTF8 -NoNewline
+            Set-Content -LiteralPath $tmpFp -Value (Get-RepoFingerprint $RepoPath -Ignore (Get-CleanTreeIgnore $Ctx)) -Encoding UTF8 -NoNewline
             Move-Item -LiteralPath $tmpFp -Destination $fpFile -Force
         }
     }

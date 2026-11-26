@@ -21,6 +21,7 @@ export function SetupResultView({ result, plan }: Props) {
   const format = useAppFormatter();
   const projects = useProjects();
   const [copied, setCopied] = useState(false);
+  const [copiedRules, setCopiedRules] = useState(false);
 
   const project = projects.data?.find((item) => item.id === result.project.id);
   const waiting = !project?.lastEventAt;
@@ -58,9 +59,16 @@ export function SetupResultView({ result, plan }: Props) {
     setCopied(await copyPrompt(result.knowledgePrompt));
   };
 
+  const copyRules = async (): Promise<void> => {
+    setCopiedRules(await copyPrompt(result.rulesPrompt));
+  };
+
   // D14: the server answers plain text when there is nothing to fill, and that box is not shown.
   const showKnowledge =
     result.knowledgePrompt.trim().length > 0 && !result.knowledgePrompt.startsWith('Nothing to create');
+
+  // Plan 0016 D9: the rule changes for the files the project owns, handed to an agent in that project.
+  const showRules = result.rulesPrompt.trim().length > 0;
 
   return (
     <div className="space-y-6">
@@ -114,6 +122,23 @@ export function SetupResultView({ result, plan }: Props) {
           <div className="mt-2 flex justify-end">
             <Button type="button" size="sm" variant="outline" onClick={() => void copy()}>
               {copied ? t('copied') : t('copy')}
+            </Button>
+          </div>
+        </details>
+      ) : null}
+
+      {showRules ? (
+        <details className="rounded-xl border bg-card/40 p-4">
+          <summary className="cursor-pointer text-sm font-medium">{t('setup.rules')}</summary>
+          <pre
+            data-ltr
+            className="mt-3 max-h-80 overflow-auto rounded-lg border bg-muted/40 p-3 text-xs whitespace-pre-wrap"
+          >
+            {result.rulesPrompt}
+          </pre>
+          <div className="mt-2 flex justify-end">
+            <Button type="button" size="sm" variant="outline" onClick={() => void copyRules()}>
+              {copiedRules ? t('copied') : t('copy')}
             </Button>
           </div>
         </details>
