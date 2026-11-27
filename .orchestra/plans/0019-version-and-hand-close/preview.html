@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan 0019 preview</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--text:#1f1f1d;--muted:#6b6a65;--faint:#9a9890;--line:#e4e2db;--strong:#cfccc3;--foot:#f4f3ef;--accent:#185fa5;--acc-bg:#e6f1fb;--warn:#854f0b;--warn-fill:#ef9f27;--warn-bg:#faeeda;--ok:#3b6d11;--ok-fill:#639922;--ok-bg:#eaf3de;--track:#f1efe8;--side:#18181b;--side-t:#e4e4e7;--side-m:#a1a1aa}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1b;--card:#262624;--text:#ecebe6;--muted:#a3a29b;--faint:#7c7b75;--line:#3a3936;--strong:#55534e;--foot:#2c2c2a;--accent:#85b7eb;--acc-bg:#0c447c;--warn:#fac775;--warn-fill:#ef9f27;--warn-bg:#412402;--ok:#c0dd97;--ok-fill:#639922;--ok-bg:#173404;--track:#2f2e2b}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;font-weight:500}h2{font-size:17px;font-weight:500;margin-top:32px}
+.m{color:var(--muted)}.ltr{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;width:300px;overflow:hidden}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bd{padding:10px 14px;display:flex;flex-direction:column;gap:7px}
+.ft{padding:8px 14px;border-top:1px solid var(--line);background:var(--foot);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.proj{font-size:16px;font-weight:600;margin:0}
+.plan{font-size:14px;font-weight:600;margin:0;direction:ltr;text-align:right;line-height:1.5}
+.pill{font-size:11px;padding:1px 9px;border-radius:999px;white-space:nowrap}
+.w{background:var(--warn-bg);color:var(--warn)}.o{background:var(--ok-bg);color:var(--ok)}.oh{background:var(--track);color:var(--ok);outline:1px dashed var(--ok-fill)}
+.steps{display:flex;gap:3px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--ok-fill)}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.flow span{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px}
+.flow b{color:var(--muted);font-weight:400}
+.side{background:var(--side);color:var(--side-t);width:220px;border-radius:10px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px;min-height:180px}
+.side .v{margin-top:auto;border-top:1px solid #3f3f46;padding-top:8px;color:var(--side-m);font-size:12px;direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace}
+.win{border:1px solid var(--line);border-radius:8px;background:var(--card);width:420px}
+.win .t{padding:6px 12px;border-bottom:1px solid var(--line);font-size:13px;direction:ltr;text-align:left}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;vertical-align:top}th{font-weight:500;color:var(--muted)}
+ol li,ul li{margin:4px 0}
+.q{border:1px solid var(--warn-fill);background:var(--warn-bg);color:var(--text);border-radius:10px;padding:10px 14px}
+</style>
+</head>
+<body><main>
+<h1>پلن 0019 — نسخه‌ی برنامه، بستن درست پلنی که دستی انجام شده، و جداشدن بخش‌های کارت</h1>
+<p class="m">پیش‌نمایش برای تأیید، پیش از نوشتن پلن. نمونه‌ها از تخته‌ی فعلی برداشته شده‌اند.</p>
+
+<h2>فهم من از درخواست</h2>
+<ul>
+<li><b>روال دستی:</b> پلن 0016 تا 0018 را orchestrator ساخت و مرور کرد، ولی پیاده‌سازی و چک را شما دستی انجام دادید و پلن را بستید. چون <span class="ltr">run.ps1 close</span> هیچ‌وقت اجرا نشد، run هنوز «منتظر تأیید شما» است. اگر الان close اجرا شود، کارت به «تمام‌شده» می‌رود ولی برچسب «بازبینی‌شده · منتظر شما» را نگه می‌دارد. پس:
+  <ul>
+  <li><span class="ltr">close</span> وقتی پلن Done است ولی خود run به Verified نرسیده، وضعیت run را <span class="ltr">DoneByHand</span> می‌گذارد. ledger، آرشیو و رویداد <span class="ltr">run.closed</span> همین وضعیت را می‌برند.</li>
+  <li>تخته برای این وضعیت برچسب «دستی انجام شد» نشان می‌دهد، که از «وریفای‌شده» جداست.</li>
+  <li>مهارت close-plan برای run دستی دیگر <span class="ltr">verify</span> نمی‌زند، چون engine آن را رد می‌کند. چک خود شما همان verify است.</li>
+  </ul></li>
+<li><b>نسخه:</b> «بدانم کی آپدیت شده» را این‌طور فهمیدم: <b>نسخه‌ای که الان باز است کی build شده</b>. مثل The89Group Agent، شماره به شکل <span class="ltr">0.1.&lt;تعداد commitها&gt;</span> است و <span class="ltr">publish.ps1</span> آن را همراه hash کوتاه commit و زمان build روی برنامه می‌زند. این اطلاعات در عنوان پنجره و پایین سایدبار دیده می‌شود. اگر برنامه از سورس اجرا شود، <span class="ltr">0.1.0 · local</span> نشان می‌دهد تا با نسخه‌ی publish‌شده اشتباه نشود.</li>
+<li><b>کارت:</b> تغییری که همین حالا روی برنچ هست (شماره و اسم پلن bold، اسم پروژه یک اندازه بزرگ‌تر، هدر و فوتر با خط جدا) جزو همین پلن می‌شود.</li>
+</ul>
+<p class="m"><b>آنچه این پلن نمی‌کند:</b> مرور دستی (مثلاً با Sonnet یا دیپ‌سیک) و هزینه‌ی کار دستی در ledger ثبت نمی‌شود. چیزی هم مثل «بررسی آپدیت» یا بنر آپدیت The89Group ساخته نمی‌شود. شماره‌ی نسخه از commitها می‌آید و دستی بالا برده نمی‌شود. زمان آخرین import هم نشان داده نمی‌شود، چون این همان «کی آپدیت شده» نیست. سه run قدیمی 0016 تا 0018 را خود پلن نمی‌بندد؛ بعد از ادغام، شما با <span class="ltr">run.ps1 close</span> می‌بندید.</p>
+
+<h2>جریان بستن یک پلن دستی</h2>
+<div class="flow">
+<span>orchestrator: پلن · مرور</span><b>←</b>
+<span>شما: پیاده‌سازی و چک دستی</span><b>←</b>
+<span>close-plan: commit، merge، Done، انتقال به <span class="ltr">done/</span></span><b>←</b>
+<span><span class="ltr">run.ps1 close</span>: پلن Done است، run هنوز Verified نیست ← <span class="ltr">DoneByHand</span></span><b>←</b>
+<span>تخته: ستون «تمام‌شده»، برچسب «دستی انجام شد»</span>
+</div>
+<p class="m">اگر پلن Done نباشد، <span class="ltr">close</span> مثل امروز رد می‌کند. با <span class="ltr">-Force</span> هم وضعیت عوض نمی‌شود و همان وضعیت قبلی run می‌ماند.</p>
+
+<h2>کارت‌ها — قبل و بعد</h2>
+<div class="row">
+<div class="card">
+<div class="hd"><p class="proj">Project Orchestra</p><span class="pill w">بازبینی‌شده · منتظر شما</span></div>
+<div class="bd"><p class="plan">0018 · Finished plans move to plans/done/ with their links fixed by the engine</p>
+<div class="steps"><i></i><i></i><i></i><i></i></div></div>
+<div class="ft"><span>بسته شد</span><span>مدت کل 28:52</span></div>
+</div>
+<div class="card">
+<div class="hd"><p class="proj">Project Orchestra</p><span class="pill oh">دستی انجام شد</span></div>
+<div class="bd"><p class="plan">0018 · Finished plans move to plans/done/ with their links fixed by the engine</p>
+<div class="steps"><i></i><i></i><i></i><i></i></div></div>
+<div class="ft"><span>بسته شد</span><span>مدت کل 28:52</span></div>
+</div>
+<div class="card">
+<div class="hd"><p class="proj">Project The89Group</p><span class="pill o">وریفای‌شده</span></div>
+<div class="bd"><p class="plan">0159 · Mofid: follow every live send to a verdict</p>
+<div class="steps"><i></i><i></i><i></i><i></i></div></div>
+<div class="ft"><span>بسته شد</span><span>مدت کل 11:05:15</span></div>
+</div>
+</div>
+<p class="m">راست: اگر close بدون این پلن اجرا شود. وسط: بعد از این پلن. چپ: run که خود orchestrator وریفای کرده، برای مقایسه.</p>
+
+<h2>نسخه</h2>
+<div class="row">
+<div class="side">
+<b>Orchestra</b><span>شروع کار</span><span>Runها</span><span>تخته‌ی runها</span><span>…</span>
+<div class="v">v0.1.214 · 1405/09/05 18:52</div>
+</div>
+<div class="side">
+<b>Orchestra</b><span>…</span>
+<div class="v">v0.1.0 · local</div>
+</div>
+<div class="win"><div class="t">Orchestra — v0.1.214</div><div style="padding:16px" class="m">عنوان پنجره‌ی برنامه</div></div>
+</div>
+<p class="m">تاریخ و ساعت به زبان فعلی و منطقه‌ی زمانی خود سیستم نمایش داده می‌شوند. با hover روی آن، hash کوتاه commit دیده می‌شود (مثلاً <span class="ltr">b1719b3</span>). اگر هنگام build در فایل‌های track‌شده تغییری commit نشده بود، به hash یک <span class="ltr">-dirty</span> اضافه می‌شود؛ فایل‌های untracked مثل <span class="ltr">publish.bat</span> حساب نمی‌شوند. خود API هم در <span class="ltr">GET /api/version</span> همین را برمی‌گرداند: <span class="ltr">{ version, commit, builtAtUtc }</span>.</p>
+
+<h2>چیزهایی که تغییر می‌کنند</h2>
+<table>
+<tr><th>بخش</th><th>تغییر</th></tr>
+<tr><td>engine</td><td><span class="ltr">close</span> ← <span class="ltr">DoneByHand</span>؛ متن راهنمای <span class="ltr">close</span>؛ دو تست offline</td></tr>
+<tr><td>api</td><td>شماره‌ی نسخه در <span class="ltr">Directory.Build.props</span>؛ <span class="ltr">GET /api/version</span>؛ عنوان پنجره؛ تست</td></tr>
+<tr><td>ui</td><td>برچسب <span class="ltr">DoneByHand</span> در هر دو زبان؛ نسخه پایین سایدبار؛ کارت (همین حالا انجام شده)؛ تست</td></tr>
+<tr><td>scripts</td><td><span class="ltr">publish.ps1</span> شماره، commit و زمان build را روی برنامه می‌زند و آخر کار نسخه را چاپ می‌کند</td></tr>
+<tr><td>قواعد</td><td>قدم ۳ مهارت close-plan برای run دستی؛ یک خط در <span class="ltr">workflow.md</span> زیر «کار دستی بیرون از orchestrator»</td></tr>
+</table>
+
+<h2>سؤال باز</h2>
+<div class="q">متن برچسب فارسی برای این وضعیت: <b>«دستی انجام شد»</b> خوب است؟ برچسب انگلیسی <span class="ltr">Done by hand</span> است. اگر متن دیگری می‌خواهید، دقیقاً همان را بنویسید.</div>
+</main></body>
+</html>

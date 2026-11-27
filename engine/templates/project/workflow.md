@@ -40,6 +40,7 @@ gate 1, at the latest to review; none stops an implementation.
 
 - Work done by hand outside the orchestrator still asks, in so many words, whether to implement - and waits.
   "do it", "go ahead", «بزن بریم», «پیاده‌سازی کن» are approval. A question or a comment is not.
+  It is closed like any plan - [`skills/close-plan`](skills/close-plan/SKILL.md) step 3 says how.
 - Read-only work (reading, answering, reviewing, writing an understanding, a preview or a plan file)
   needs no approval.
 
