@@ -27,4 +27,4 @@ without deciding anything. The process is [`../workflow.md`](../workflow.md); th
 | [0016](done/0016-executor-goes-on/plan.md) | The executor judges findings, fixes what needs no decision and goes on; setup brings every project's rules up to date; plans and notes never make a tree dirty | Done | 2026-11-26 | 2026-11-26 |
 | [0017](done/0017-board-card/plan.md) | Board card: project first, plan second, a step strip and a progress bar; a closed card shows only its outcome | Done | 2026-11-26 | 2026-11-26 |
 | [0018](done/0018-plans-done-folder/plan.md) | Finished plans move to plans/done/ with their links fixed by the engine; a plan's state is read from git | Done | 2026-11-26 | 2026-11-26 |
-| [0019](0019-version-and-hand-close/plan.md) | The app's version in the title and sidebar; a plan done by hand closes as «دستی انجام شد»; the board card's header and footer | Draft | 2026-11-26 | 2026-11-26 |
+| [0019](done/0019-version-and-hand-close/plan.md) | The app's version in the title and sidebar; a plan done by hand closes as «دستی انجام شد»; the board card's header and footer | Done | 2026-11-26 | 2026-11-27 |

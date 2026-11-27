@@ -1,7 +1,7 @@
 # Plan 0019 — The app's version; a plan done by hand closes as «دستی انجام شد»; the board card's header and footer
 
-**Status:** Draft
-**Created:** 2026-11-26 · **Updated:** 2026-11-27 · **Done:** —
+**Status:** Done 2026-11-27 — implemented by hand (no run), committed as `d4e565f`, merged as `e315c9f` (not pushed)
+**Created:** 2026-11-26 · **Updated:** 2026-11-27 · **Done:** 2026-11-27
 **Preview:** [`preview.html`](preview.html) — approved by the owner on 2026-11-26, with the label «دستی انجام شد» / `Done by hand`
 **Run:** —
 **Repos:** Project-Orchestra
@@ -65,7 +65,7 @@ the executor checks it and does not redo it.
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): the branch already exists and is checked out - create,
+1. Follow [`../../workflow.md`](../../../workflow.md): the branch already exists and is checked out - create,
    switch or delete none; never commit/push/merge unless asked in that message; one phase = one uncommitted diff.
 2. `scripts/publish.bat` is the owner's untracked file: leave it untracked and untouched.
 3. No new Persian text beyond the one string in §6 (ADR 0004). Copy «دستی انجام شد» byte for byte.
