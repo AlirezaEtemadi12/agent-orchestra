@@ -370,7 +370,10 @@ function Move-PlanToDone {
             $suffix = if ($split.Success) { $split.Groups[2].Value } else { '' }
             $decoded = [System.Uri]::UnescapeDataString($pathPart)
             if (-not $decoded) { continue }
-            $resolved = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $f) $decoded))
+            # A placeholder such as `roles/<Repo>/README.md` is not a path (.NET Framework throws on `<`, `|`,
+            # `*`): it cannot point into the moving folder, so it is left as it is.
+            try { $resolved = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $f) $decoded)) }
+            catch [System.ArgumentException], [System.NotSupportedException] { continue }
             $targetIn = Test-PlanPathUnder $resolved $oldDir
             if ($fileIn -eq $targetIn) { continue }
 
