@@ -78,6 +78,8 @@ USAGE
                                               plansDir, or in <repo>/<plansDoneDir> for a project without
                                               one): delete runs/<id>/ and runs/_drafts/<id>.*
                                               (-Force: without the check)
+                                              a run not Verified closes as DoneByHand (the plan was
+                                              finished by hand)
   run.ps1 watch [taskId] [-Every 90] [-Once]  read progress.json and print what each running hop is
                                               doing (no model, no lock, read-only; -Once prints one block)
   run.ps1 watch <taskId> -ThenResume [-PollSec 5]
@@ -1824,6 +1826,15 @@ function Cmd-Close {
         Write-Host "plan $num is filed: $($filed[0].FullName)" -ForegroundColor DarkGray
             }
         }
+        }
+        # Plan 0019 D2: the plan is Done and the engine never verified this run, so the owner's own check is
+        # the verdict - it closes as DoneByHand. At the end of this block, after every filed/Done check passed.
+        $from = [string]$state.status
+        if ($from -ne 'Verified') {
+            Set-Prop $state 'status' 'DoneByHand'
+            Add-History -Ctx $Ctx -State $state -Event 'close-by-hand' -Data @{ from = $from }
+            Save-TaskState -Ctx $Ctx -TaskId $TaskId -State $state
+            Write-Host "run '$TaskId' was '$from'; the plan is Done, so it closes as DoneByHand." -ForegroundColor DarkGray
         }
     }
     # Ledger: the run's summary and token totals are kept in runs/_ledger.md before its folder goes.

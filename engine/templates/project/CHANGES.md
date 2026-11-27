@@ -41,3 +41,10 @@ Show the diff; do not commit.
    list the plans as before (`.orchestra/plans/*/plan.md`) and skip the rest of this step. For every line `done, not filed`, run `.orchestra/run.ps1 plans file NNNN`. If one
    reports a broken link, fix that link by hand and run it again.
 3. Show the diff and the moves; do not commit.
+
+## 3 - a plan done by hand closes as DoneByHand (Orchestra plan 0019, 2026-11-27)
+
+1. In `.orchestra/workflow.md`, under the bullet that says work done by hand outside the orchestrator still asks
+   before implementing, add: "It is closed like any plan - [`skills/close-plan`](skills/close-plan/SKILL.md) step 3
+   says how."
+2. Show the diff; do not commit.

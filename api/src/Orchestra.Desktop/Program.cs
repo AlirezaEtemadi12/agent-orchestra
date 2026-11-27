@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Photino.NET;
+using Orchestra.Api.Common;
 using Orchestra.Api.Extensions;
 
 namespace Orchestra.Desktop;
@@ -40,7 +41,7 @@ internal static class Program
         }
 
         var window = new PhotinoWindow()
-            .SetTitle("Orchestra")
+            .SetTitle($"Orchestra — v{AppVersion.Version}")
             .SetUseOsDefaultSize(false)
             .SetSize(1280, 860)
             .Center()

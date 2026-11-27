@@ -21,6 +21,7 @@ export const boardEn = {
     "Approved": "Approved",
     "Implemented": "Implemented",
     "Verified": "Verified",
+    "DoneByHand": "Done by hand",
     "VerifyFailed": "Failed",
     "Violation": "Failed",
     "interrupted": "Interrupted"

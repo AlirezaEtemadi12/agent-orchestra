@@ -48,6 +48,14 @@ that passed only on that rerun (timing under load). It prints a total and the wa
 | after plan 0004 phase D — the reporter in the engine (2026-11-21) | 124 per config, 248 across `number` and `slug`; ~18 min per config |
 | after plan 0005 phase A+B — engine move, both filing styles (2026-11-20) | 121 per config, 242 across `number` and `slug`; ~18 min per config |
 
+## Baseline after plan 0019 — the version, a plan done by hand, the card's header and footer (2026-11-27)
+
+| Side | Tests |
+|---|---|
+| `api` | 414 |
+| `ui` | 130 |
+| `engine` (offline suite, Windows only — its own section above) | 157 |
+
 ## Baseline after plan 0018 — finished plans in plans/done/ (2026-11-26)
 
 | Side | Tests |

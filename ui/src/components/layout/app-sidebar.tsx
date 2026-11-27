@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { brand } from '@/config/brand';
 import { FEATURES } from '@/features/registry';
+import { AppVersion } from '@/components/layout/app-version';
 import { messages } from '@/i18n/messages';
 import { Link, usePathname } from '@/i18n/navigation';
 import type { Locale } from '@/lib/i18n/config';
@@ -55,6 +56,8 @@ function SidebarNav() {
           </nav>
         );
       })}
+
+      <AppVersion />
     </div>
   );
 }

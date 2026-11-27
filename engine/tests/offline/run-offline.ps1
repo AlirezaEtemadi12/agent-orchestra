@@ -1767,6 +1767,41 @@ try {
 }
 catch { Fail-Scenario 'T-C' 'close' ("exception: " + $_.Exception.Message) }
 
+# ------------------------------ T-C9/T-C10: a plan done by hand closes as DoneByHand (plan 0019 D2)
+# The plan is filed and Done, but the engine never verified the run: the owner's check is the verdict, so
+# close records DoneByHand in task.json (and so in the ledger, the archive and the run.closed event).
+try {
+    $ws = New-WorkSpace 'close-by-hand'
+    Edit-Config -Ws $ws -Change { param($cfg) Set-CfgProp $cfg 'planFiling' 'number' }
+
+    [void](Invoke-New $ws 'T-C-401' 'Ui')
+    [void](Run-Orch -Ws $ws -Argv @('approve', 'T-C-401', '-Branch', 'plan-0098-hand-test'))
+    $done = Join-Path $ws 'Ui\.ai\plans\done'
+    New-Item -ItemType Directory -Force -Path $done | Out-Null
+    Set-Content -LiteralPath (Join-Path $done '0098-hand-test.md') -Value '# Plan 0098'
+    $r = Run-Orch -Ws $ws -Argv @('close', 'T-C-401')
+    $arch = @(Get-ChildItem -LiteralPath (Join-Path $ws 'runs\_archive') -Filter 'T-C-401.*.json' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^T-C-401\.\d{12}\.json$' } | ForEach-Object { $_.FullName }) | Select-Object -First 1
+    $a = if ($arch -and (Test-Path -LiteralPath $arch)) { Get-Content -LiteralPath $arch -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
+    $last = if ($a) { @($a.task.history | Where-Object { $_ }) | Select-Object -Last 1 } else { $null }
+    $ledger = Join-Path $ws 'runs\_ledger.md'
+    $ledgerText = if (Test-Path -LiteralPath $ledger) { Get-Content -LiteralPath $ledger -Raw -Encoding UTF8 } else { '' }
+    $at = if ($ledgerText) { $ledgerText.IndexOf('T-C-401 - close') } else { -1 }
+    $closeBlock = if ($at -ge 0) { $ledgerText.Substring($at, [Math]::Min(600, $ledgerText.Length - $at)) } else { '' }
+    Check 'T-C9' 'close on an unverified run with a Done plan records DoneByHand in the task, the history, the ledger and the archive' `
+        ($r.Code -eq 0 -and $a -and $a.task.status -eq 'DoneByHand' -and $last -and $last.event -eq 'close-by-hand' -and $last.data.from -eq 'Approved' -and $closeBlock -match 'status DoneByHand' -and $r.Out -match 'closes as DoneByHand') `
+        ("code=$($r.Code) status=$(if ($a) { $a.task.status }) last=$(if ($last) { $last.event }) ledger=$([bool]$closeBlock)")
+
+    [void](Invoke-New $ws 'T-C-402' 'Ui')
+    [void](Run-Orch -Ws $ws -Argv @('approve', 'T-C-402', '-Branch', 'plan-0097-hand-force'))
+    $r2 = Run-Orch -Ws $ws -Argv @('close', 'T-C-402', '-Force')
+    $arch2 = @(Get-ChildItem -LiteralPath (Join-Path $ws 'runs\_archive') -Filter 'T-C-402.*.json' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^T-C-402\.\d{12}\.json$' } | ForEach-Object { $_.FullName }) | Select-Object -First 1
+    $a2 = if ($arch2 -and (Test-Path -LiteralPath $arch2)) { Get-Content -LiteralPath $arch2 -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
+    Check 'T-C10' 'close -Force leaves the status exactly as it was' `
+        ($r2.Code -eq 0 -and $a2 -and $a2.task.status -eq 'Approved') `
+        ("code=$($r2.Code) status=$(if ($a2) { $a2.task.status })")
+}
+catch { Fail-Scenario 'T-C9' 'close by hand' ("exception: " + $_.Exception.Message) }
+
 # ---------------------------------------------------------------- T-AR: the archive can be turned off, and a failed write never stops close
 try {
     $ws = New-WorkSpace 'archive'

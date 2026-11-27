@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
 import { TableSkeleton } from '@/components/app/table-skeleton';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { useAppFormatter } from '@/lib/i18n/formatter';
 import { cardBar, cardSegments } from '../card-progress';
 import { useBoard } from '../queries';
@@ -94,6 +94,7 @@ const STATUS_KEYS = {
   Approved: 'status.Approved',
   Implemented: 'status.Implemented',
   Verified: 'status.Verified',
+  DoneByHand: 'status.DoneByHand',
   VerifyFailed: 'status.VerifyFailed',
   Violation: 'status.Violation',
 } as const;
@@ -139,20 +140,20 @@ export function BoardCardView({ card, lane }: { card: BoardCard; lane: BoardLane
 
   return (
     <Card size="sm">
-      <CardContent className="space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <p className="truncate text-sm font-semibold">{card.projectName}</p>
-          {activity ? (
-            <StatusBadge
-              status={card.queued ? 'Planning' : 'Implementing'}
-              label={card.queued ? t('activity.queued') : t(`activity.${activity}`)}
-            />
-          ) : (
-            <StatusBadge status={card.status} label={statusKey ? t(statusKey) : undefined} />
-          )}
-        </div>
+      <CardHeader className="flex items-start justify-between gap-2 border-b">
+        <p className="truncate text-base font-semibold">{card.projectName}</p>
+        {activity ? (
+          <StatusBadge
+            status={card.queued ? 'Planning' : 'Implementing'}
+            label={card.queued ? t('activity.queued') : t(`activity.${activity}`)}
+          />
+        ) : (
+          <StatusBadge status={card.status} label={statusKey ? t(statusKey) : undefined} />
+        )}
+      </CardHeader>
 
-        <p className="line-clamp-2 text-xs font-semibold text-muted-foreground" data-ltr>
+      <CardContent className="space-y-2">
+        <p className="line-clamp-2 text-sm font-semibold text-foreground/85" data-ltr>
           {card.planNumber ? `${card.planNumber} · ${card.planTitle ?? card.taskId}` : card.taskId}
         </p>
 
@@ -183,14 +184,7 @@ export function BoardCardView({ card, lane }: { card: BoardCard; lane: BoardLane
           ))}
         </div>
 
-        {lane === 'done' ? (
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>{t('closed')}</span>
-            <span className="tabular-nums">
-              {t('totalTime', { time: format.duration(card.elapsedSec) })}
-            </span>
-          </div>
-        ) : activity ? (
+        {activity ? (
           <>
             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{stepText}</span>
@@ -210,23 +204,35 @@ export function BoardCardView({ card, lane }: { card: BoardCard; lane: BoardLane
                 <div className="h-full w-full bg-[repeating-linear-gradient(45deg,var(--muted-foreground)_0_6px,transparent_6px_12px)] opacity-40" />
               ) : null}
             </div>
-
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span className="truncate" data-ltr>
-                {card.model}
-              </span>
-              {card.hopElapsedSec !== null ? (
-                <span className="tabular-nums">
-                  {card.typicalSec !== null && card.typicalSec > 0
-                    ? t('progress.ofTypical', {
-                        elapsed: format.duration(card.hopElapsedSec),
-                        typical: format.duration(card.typicalSec),
-                      })
-                    : format.duration(card.hopElapsedSec)}
-                </span>
-              ) : null}
-            </div>
           </>
+        ) : null}
+      </CardContent>
+
+      {/* The footer: how long, on which model, and the last line; set off from the body by a border. */}
+      <CardFooter className="flex-col items-stretch gap-1">
+        {lane === 'done' ? (
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>{t('closed')}</span>
+            <span className="tabular-nums">
+              {t('totalTime', { time: format.duration(card.elapsedSec) })}
+            </span>
+          </div>
+        ) : activity ? (
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate" data-ltr>
+              {card.model}
+            </span>
+            {card.hopElapsedSec !== null ? (
+              <span className="tabular-nums">
+                {card.typicalSec !== null && card.typicalSec > 0
+                  ? t('progress.ofTypical', {
+                      elapsed: format.duration(card.hopElapsedSec),
+                      typical: format.duration(card.typicalSec),
+                    })
+                  : format.duration(card.hopElapsedSec)}
+              </span>
+            ) : null}
+          </div>
         ) : (
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {card.stage ? <span data-ltr>{card.stage}</span> : null}
@@ -246,7 +252,7 @@ export function BoardCardView({ card, lane }: { card: BoardCard; lane: BoardLane
             {card.lastLine}
           </p>
         ) : null}
-      </CardContent>
+      </CardFooter>
     </Card>
   );
 }

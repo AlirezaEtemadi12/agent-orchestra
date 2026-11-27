@@ -11,7 +11,10 @@ this in order. **Ask nothing**: "close the plan" is already the owner's yes to a
 1. **Find the plan.** By its number or slug. Without one, the only run whose status is `Verified`.
 2. **Read its state.** `run.ps1 plans`. `merged, not closed`: skip steps 3 and 4. If `run.ps1 plans` prints "this project
    keeps its plans under each repo's name or has no plansDir", skip the move in step 5.
-3. **Check the run.** Read `runs/<id>/task.json`. When it is not `Verified`, run `run.ps1 verify <id>`
+3. **Check the run.** Read `runs/<id>/task.json`. `Verified`: go on. `Implemented`, `VerifyFailed` or
+   `Violation`: see below. Any other status (`Planning`, `NeedsInput`, `Reviewing`, `AwaitingApproval`,
+   `Approved`, …): the plan was implemented by hand - go on; the owner's check is the verify, and step 7
+   records the run as `DoneByHand`. For `Implemented`, `VerifyFailed` or `Violation`, run `run.ps1 verify <id>`
    once; if it is still not `Verified`, stop and report - that is a report, not a question.
 4. **Commit, then merge, per repo of `repoState`, in plan order.** Stage the exact paths. Where `plan.md` sits
    inside that repo (a single-repo project), stage it too, with the `Approved`/`Running` Status the engine wrote.

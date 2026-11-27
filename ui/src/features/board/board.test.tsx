@@ -145,6 +145,13 @@ describe('the runs board', () => {
     expect(screen.queryByText('reading src/app.tsx')).not.toBeInTheDocument();
   });
 
+  it('shows a plan finished by hand as done by hand, not verified', () => {
+    withProviders(<BoardCardView card={card({ status: 'DoneByHand' })} lane="done" />);
+
+    expect(screen.getByText('Done by hand')).toBeInTheDocument();
+    expect(screen.queryByText('Verified')).not.toBeInTheDocument();
+  });
+
   it('says so when no run reported in a day', () => {
     withProviders(<BoardLanes lanes={lanes()} />);
 

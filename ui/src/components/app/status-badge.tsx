@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 
 const TONES: Record<string, string> = {
   Verified: 'bg-success/15 text-success',
+  DoneByHand: 'bg-muted text-success outline-1 outline-dashed outline-success/50',
   VerifyFailed: 'bg-destructive/15 text-destructive',
   Violation: 'bg-destructive/15 text-destructive',
   Approved: 'bg-primary/15 text-primary',

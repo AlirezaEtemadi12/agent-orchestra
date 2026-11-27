@@ -21,6 +21,7 @@ export const boardFa = {
     "Approved": "تأییدشده",
     "Implemented": "پیاده‌شده",
     "Verified": "وریفای‌شده",
+    "DoneByHand": "دستی انجام شد",
     "VerifyFailed": "ناموفق",
     "Violation": "ناموفق",
     "interrupted": "متوقف‌شده"

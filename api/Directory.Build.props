@@ -9,4 +9,16 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
+  <!-- Plan 0019 D5: every assembly is 0.1.N, N being the commit count at publish time, so a build from
+       source is 0.1.0. -->
+  <PropertyGroup>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+    <VersionPrefix>0.1.$(BuildNumber)</VersionPrefix>
+  </PropertyGroup>
+
+  <!-- Plan 0019 D7: the build time travels as metadata; a plain build has none and the app says "local". -->
+  <ItemGroup Condition="'$(BuiltAtUtc)' != ''">
+    <AssemblyMetadata Include="BuiltAtUtc" Value="$(BuiltAtUtc)" />
+  </ItemGroup>
+
 </Project>
