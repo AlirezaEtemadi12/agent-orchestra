@@ -384,9 +384,11 @@ function Move-PlanToDone {
             } else { $resolved }
 
             $rel = Get-RelativePlanPath $newFileDir $newTargetFull
+            # A folder link (`../prompts/Ui/`) keeps its trailing slash; the check compares without it.
+            if ($pathPart -match '[\\/]$' -and $rel -ne '.') { $rel += '/' }
             if ($pathPart -match '%20') { $rel = $rel -replace ' ', '%20' }
             $check = [System.IO.Path]::GetFullPath((Join-Path $newFileDir ([System.Uri]::UnescapeDataString($rel))))
-            if (-not $check.Equals($newTargetFull, [StringComparison]::OrdinalIgnoreCase)) {
+            if (-not $check.TrimEnd('\', '/').Equals($newTargetFull.TrimEnd('\', '/'), [StringComparison]::OrdinalIgnoreCase)) {
                 $result.Broken += ("{0}: {1}" -f $f, $link.Target)
                 continue
             }
