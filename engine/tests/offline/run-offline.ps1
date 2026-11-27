@@ -3408,7 +3408,7 @@ try {
 **Branch:** `alireza/first`
 **Repos:** Agent
 
-See [x](../../x.md) and [top](#top).
+See [x](../../x.md), [the folder](../../) and [top](#top).
 '@
     Set-Content -LiteralPath (Join-Path $plans '0002-b\plan.md') -Encoding UTF8 -Value @'
 # Plan 0002 - The second plan
@@ -3420,6 +3420,7 @@ See [x](../../x.md) and [top](#top).
 # Plans
 
 - [0001](0001-a/plan.md)
+- [roles](../roles/<Repo>/README.md)
 '@
     Set-Content -LiteralPath (Join-Path $agent '.orchestra\x.md') -Encoding UTF8 -Value '# x'
     [void](& git -C $agent add -A 2>&1)
@@ -3431,9 +3432,9 @@ See [x](../../x.md) and [top](#top).
     $planText = Get-Content -LiteralPath $movedPlan -Raw -Encoding UTF8
     $st = Get-GitText $agent @('status', '--porcelain')
     $next = Get-NextPlanNumber $plans
-    Check 'T24' 'plans file moves a Done plan into done/, fixes links both ways and stages a rename' `
+    Check 'T24' 'plans file moves a Done plan into done/, fixes links both ways, leaves a <Repo> placeholder link alone and stages a rename' `
         ($r.Code -eq 0 -and (Test-Path -LiteralPath $movedPlan) -and -not (Test-Path -LiteralPath (Join-Path $plans '0001-a')) `
-            -and $readme -match '\]\(done/0001-a/plan\.md\)' -and $planText -match '\]\(\.\./\.\./\.\./x\.md\)' `
+            -and $readme -match '\]\(done/0001-a/plan\.md\)' -and $readme.Contains('](../roles/<Repo>/README.md)') -and $planText -match '\]\(\.\./\.\./\.\./x\.md\)' -and $planText.Contains('](../../../)') `
             -and $planText -match '\]\(#top\)' -and $st -match '(?m)^R\s+\.orchestra/plans/0001-a/plan\.md' -and $next -eq '0003') `
         ("code=$($r.Code) next=$next status=$($st -replace "`n", ' / ')")
 
