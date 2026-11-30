@@ -36,6 +36,7 @@ internal sealed class SetupTestBed : IDisposable
         Directory.CreateDirectory(Path.Combine(TemplatesFolder, "prompts"));
         Directory.CreateDirectory(Path.Combine(TemplatesFolder, "roles"));
         File.WriteAllText(Path.Combine(TemplatesFolder, "prompts", "plan.md"), "# Plan prompt\n");
+        File.WriteAllText(Path.Combine(TemplatesFolder, "prompts", "review-plan.md"), "# Review a plan by hand\n");
         Directory.CreateDirectory(Path.Combine(TemplatesFolder, "skills", "close-plan"));
         Directory.CreateDirectory(Path.Combine(TemplatesFolder, "claude-skills", "close-plan"));
         File.WriteAllText(Path.Combine(TemplatesFolder, "skills", "close-plan", "SKILL.md"), "# Close a plan\n");
@@ -261,7 +262,7 @@ public sealed class SetupPlannerTests : IDisposable
     }
 
     [Fact]
-    public void A_config_with_its_own_prompt_and_role_folders_plans_no_prompt_or_role_rows()
+    public void A_config_with_its_own_prompt_and_role_folders_plans_only_the_manual_prompt_rows()
     {
         var root = _bed.Repo("shop");
         Directory.CreateDirectory(Path.Combine(root, ".orchestra"));
@@ -271,7 +272,9 @@ public sealed class SetupPlannerTests : IDisposable
 
         var plan = _bed.Planner.Plan(_bed.Request(root), root);
 
-        plan.Items.Should().NotContain(item => item.Id.StartsWith("prompts/", StringComparison.Ordinal));
+        plan.Items.Where(item => item.Id.StartsWith("prompts/", StringComparison.Ordinal))
+            .Select(item => item.Path)
+            .Should().Equal(".orchestra/prompts/review-plan.md");
         plan.Items.Should().NotContain(item => item.Id.StartsWith("roles/", StringComparison.Ordinal));
         plan.Items.Should().Contain(item => item.Id == "workflow.md");
     }
