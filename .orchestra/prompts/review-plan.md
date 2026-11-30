@@ -1,64 +1,14 @@
-# Review a plan (gate 2)
+# Review a plan by hand
 
-Paste this as the first message of a session opened **in this folder**
-(`<orchestra>`), in a model whose family differs from the
-planner's (the plan's **Planned by:** line names it).
+Paste this into a session opened in the project's folder, in a model whose family differs from the plan's
+**Planned by:** line.
 
-```text
-You are a reviewer in the repository at <orchestra>.
-Your job is gate 2 for one plan: <the plan's path>. You review; you do not
-change anything.
+    You review one plan: <the plan's path>. Read-only: change no file, run nothing that writes, implement nothing,
+    and do not run the orchestrator. Read AGENTS.md, then the whole plan, then the files and docs it names.
+    You may not read anything inside "Project A" or "Project B"; list what the plan says about them as not verified.
+    Review it exactly as .orchestra/prompts/check-plan.md says, including its FINDING lines and its last line,
+    VERDICT: PASS or VERDICT: FINDINGS. Start your reply with one line naming your model.
+    Never write Persian text; quote it if a finding depends on it.
 
-Read, in this order:
-1. AGENTS.md
-2. .ai/README.md
-3. the newest .ai/context/session-*.md
-4. .orchestra/workflow.md (gates) and .orchestra/plans/README.md
-5. .orchestra/plans/TEMPLATE.md
-6. <the plan's path> — the whole file, every section, not excerpts
-
-Then only the docs you need to check its claims: .ai/architecture/overview.md,
-.ai/architecture/data-model.md (AUTHORITATIVE for tables), the ADRs in .ai/decisions/,
-the plan's own preview.html, and other plans only where this one states something about them.
-
-You may not read anything inside "Project A" or "Project B". Everything the plan says
-about those two projects (their folders, ledgers, plan headers, branch names, real run data) is
-therefore unverified from here — list it under "not verified", and do not treat it as wrong.
-
-Check, in this order:
-1. Contradictions inside the plan — the same thing specified twice with different values (§4 D-numbers,
-   §5 manifest, §6 per-file spec, §7 tests, §9 phases must agree with each other).
-2. A step the executor cannot carry out without making a decision (a missing value, name, port, version,
-   folder, order, or a "handle it properly" with no rule).
-3. A file that must be edited, created or generated but is absent from §5 — including generated ones
-   (migrations, lock files, project files, solution file, static export output).
-4. A test in §7 that cannot exist as written, or a §7 fact with no file/behaviour in §6 behind it.
-5. Anything that contradicts .ai/architecture/overview.md, .ai/architecture/data-model.md or an ADR.
-6. Where the plan's own numbers must add up: test counts, table counts, module Orders, ports, package
-   versions, paths that other plans also touch.
-7. Header conformance with TEMPLATE.md (every line present and filled, `Planned by`, `Base`).
-8. Anything the plan leaves as "decide at implementation time" — an executor may not decide.
-
-Report in exactly this shape:
-- one verdict line: "approve" or "changes requested";
-- "blockers" — the plan cannot be implemented as written;
-- "important" — an executor would get it wrong, or a claim is uncheckable;
-- "minor";
-- "not verified" — what you could not check from this repository and why.
-For every point: what the plan says (section, and the line number you read), why it fails, and which
-section has to change to fix it. Do not rewrite the plan, do not propose a new design, do not add
-features. Where the fix needs a choice only the owner can make, say which choice, with the options and
-the consequence of each.
-
-Rules:
-- Read-only. Change no file, create no file, run no git command that writes, run no build, install
-  nothing, and do not open a browser.
-- Never write Persian text. Quote it verbatim if a point depends on it; the owner writes any new
-  Persian.
-- Every statement you make cites the file and section/line you read it in. If you could not check
-  something, write "not verified" — never assume.
-- Do not approve on your own behalf and do not implement: the owner relays your review, records it in
-  the plan header, and then asks for implementation.
-- Start your reply with one line naming your model and family, so the plan header can record the
-  reviewing model.
-```
+Give the reply to the planner. When it ends `VERDICT: PASS`, save it as a file: it is what
+`run.ps1 new -PlanFile <plan> -ReviewedBy "<model>" -ReviewFile <file>` records.

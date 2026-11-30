@@ -15,11 +15,16 @@ this in order. **Ask nothing**: "close the plan" is already the owner's yes to a
    `Violation`: see below. Any other status (`Planning`, `NeedsInput`, `Reviewing`, `AwaitingApproval`,
    `Approved`, …): the plan was implemented by hand - go on; the owner's check is the verify, and step 7
    records the run as `DoneByHand`. For `Implemented`, `VerifyFailed` or `Violation`, run `run.ps1 verify <id>`
-   once; if it is still not `Verified`, stop and report - that is a report, not a question.
+   once; if it is still not `Verified`, stop and report - that is a report, not a question. No run at all
+   (`runs/<id>/` does not exist and `run.ps1 plans` shows none): the plan was done by hand - skip the run check
+   here and skip step 7; the Status line in step 5 says `Done <date> - by hand, merged as <hash per repo> (not
+   pushed)`.
 4. **Commit, then merge, per repo of `repoState`, in plan order.** Stage the exact paths. Where `plan.md` sits
    inside that repo (a single-repo project), stage it too, with the `Approved`/`Running` Status the engine wrote.
    Commit with: run id, the verdicts, the gate counts from the logs. Then `git switch <baseBranch>` and
-   `git merge --no-ff <branch>`. On a conflict: `git merge --abort`, stop, and report which repos merged.
+   `git merge --no-ff <branch>`. On a conflict: `git merge --abort`, stop, and report which repos merged. For a
+   plan with no run, the repos are its `**Repos:**` line and the branch is its `**Branch:**` line (there is no
+   `repoState` and no run branch).
 5. **Mark the plan Done and file it.** On the base branch: set the Status line to
    `Done <date> - run <id>, merged as <hash per repo> (not pushed)`, update its row in the plans README, then
    `run.ps1 plans file <NNNN>` (it moves the folder into `plans/done/` and fixes every link). If it reports a broken

@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Run a plan through review, read-back, approval, implementation and verify with run.ps1 - judging every finding and going on without asking wherever no decision is needed.
+description: Run the orchestrator on a plan to the end: review loop, approve, every phase and one verify - only when the owner says to run the orchestrator. Not for "review the plan".
 ---
 
 # Orchestrate a plan
@@ -9,16 +9,25 @@ The engine is `run.ps1`; this skill is the executor's procedure around it. The e
 changes a run - never edit `runs/<id>/task.json`. The plan file is yours to fix (step 2); a new version goes
 in through `run.ps1 revise <id> -PlanFile <plan.md>`.
 
+## When this skill applies
+
+The owner said to run the orchestrator for a plan (or picked "orchestrator" in pick-plan). "Review the plan" is
+the `review-plan` skill, never this one.
+
 ## The owner's go
 
-The owner approved the preview and the plan's understanding. That is the go for the whole run: you approve,
-implement every phase and verify without asking again. You stop only where this skill says so. Committing,
-merging, pushing and deleting a branch stay the owner's word ("close the plan", `skills/close-plan/SKILL.md`).
+The owner's word to run the orchestrator is the go for the whole run: you approve, implement every phase and
+verify without asking again; you stop only where this skill says so. Committing, merging, pushing and deleting a
+branch stay the owner's word ("close the plan", `skills/close-plan/SKILL.md`).
 
 ## Steps
 
-1. **Start.** `run.ps1 new -PlanFile .orchestra/plans/NNNN-<slug>/plan.md -NoReadBack`. The plan folder name
-   is the run id.
+1. **Start.** Two ways:
+   - (a) no review yet: `run.ps1 new -PlanFile .orchestra/plans/NNNN-<slug>/plan.md -NoReadBack`. The plan
+     folder name is the run id.
+   - (b) the review was done by hand and the owner gives you the reply file and the model:
+     `run.ps1 new -PlanFile .orchestra/plans/NNNN-<slug>/plan.md -ReviewedBy "<model>" -ReviewFile <review.md>`,
+     then go to step 5 - no review, no read-back.
 2. **Judge every finding.** The reviewer and the read-back only suggest; you decide, one finding at a time:
    - **wrong** (the plan already says it, the code says otherwise, or it asks for something out of scope):
      reject it in one line and keep that line for the report;
@@ -26,21 +35,24 @@ merging, pushing and deleting a branch stay the owner's word ("close the plan", 
      correct side, a line number): fix the plan yourself;
    - **right, and fixing it is a choice** (behaviour, text the owner sees, data, scope): stop and ask the
      owner one short question with the options. Apply the answer.
-3. **Another round only when it matters.** You fixed a blocker or a should: `run.ps1 revise <id> -PlanFile
-   <plan.md> -NoReadBack` (review again). Only nits: no new round; they go into the approve notes. Three
-   revise rounds without a PASS: stop and bring the disagreement to the owner.
-4. **Read-back after a PASS.** `run.ps1 readback <id>`, and judge its findings as in step 2. A fixed blocker
-   or should: `run.ps1 revise <id> -PlanFile <plan.md>` (review and read-back again).
-5. **Approve.** Review PASS and a read-back with no blocker and no should: `run.ps1 approve <id> "<the nits>"`
-   (the notes are frozen into the approved plan as amendments that override it, so a rejected finding never goes
-   there - those stay in the report). Do not ask.
+3. **Review loop.** A fixed blocker or should: `run.ps1 revise <id> -PlanFile <plan.md> -NoReadBack` (review
+   again). Only nits: no round; they go in the approve notes. Never revise a version whose review is PASS with
+   nothing open (the engine refuses it). "Clean" = no blocker and no should; nits allowed.
+4. **Read-back after the review is clean.** `run.ps1 readback <id>`; judge it as in step 2. Clean → step 5.
+   A blocker or should → fix it → `revise <id> -PlanFile <plan.md> -NoReadBack` (one review). That review
+   clean → step 5 without a second read-back. That review with a blocker or should → fix →
+   `revise <id> -PlanFile <plan.md>` (review and read-back again) and judge again. After three such cycles:
+   stop and bring the disagreement to the owner.
+5. **Approve.** `run.ps1 approve <id> "<the nits>"` (the notes are frozen into the approved plan as amendments
+   that override it, so a rejected finding never goes there - those stay in the report). Do not ask.
 6. **Every phase, then one verify.** `implement <id> 1`, 2, 3 … to the last phase with no stop between them,
    then one `verify <id>`. Show each phase's summary line, not the transcript.
    - **The implementer asks (`NEED_INPUT`).** Never stop for it. Answer from the plan, the code and the
      docs; where it is a choice, take the option closest to the plan's decisions. Rerun the phase with the
      answer: `implement <id> <phase> "<answer>"`. Keep every such answer for the report.
    - **`BLOCKED`, or a red gate in a phase.** Judge it like a finding: fix the plan's mistake or the code by
-     hand, then `implement <id> <phase> -Force`. A `Violation` or a file outside the plan: stop and report.
+     hand, then `implement <id> <phase> -Force`. A `Violation` or a file outside the plan: stop and report. A
+     test or style file beside a listed file is not outside the plan; name it in the report and go on.
    - **Verify fails.** One fix round: `implement <id> <last phase>` (it carries the failed gates and the
      verifier's report to the implementer), then `verify <id>`. A failure outside the code (a missing tool, a
      test that passes on rerun): only `verify <id>` again. Still failing: stop and report.
