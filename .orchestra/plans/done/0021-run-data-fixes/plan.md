@@ -1,9 +1,9 @@
 # Plan 0021 — Run data the dashboard shows is right: models, times, one row per attempt, counts, closed runs
 
-**Status:** Running
-**Created:** 2026-11-30 · **Updated:** 2026-11-30 · **Done:** —
+**Status:** Done 2026-11-30 — run 0021-run-data-fixes, committed as `662a896`, merged as `f901402` (not pushed)
+**Created:** 2026-11-30 · **Updated:** 2026-11-30 · **Done:** 2026-11-30
 **Preview:** — none; see **Steps changed**
-**Run:** —
+**Run:** 0021-run-data-fixes
 **Repos:** Project-Orchestra
 **Planned by:** Claude Opus 5.5, 2026-11-30. **Executor:** another agent, ideally a cheaper model.
 **Plan review:** DeepSeek V4.1 Flash, 2026-11-30 — a different family than Claude Opus (PASS, three nits applied).
@@ -95,7 +95,7 @@ plan directly. D9–D12 were proposed by the planner and confirmed by the owner 
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): the orchestrator creates and checks out the branch - create,
+1. Follow [`../../workflow.md`](../../../workflow.md): the orchestrator creates and checks out the branch - create,
    switch or delete none; never commit/push/merge unless asked in that message; one phase = one uncommitted diff.
 2. **No migration.** Every import deletes and rebuilds a project's runs (`ImportService.SaveProjectAsync`), so a
    fixed import repairs old rows. The schema does not change.
@@ -138,7 +138,7 @@ open.
 - ADR 0002: the engine fix is in the history payload only; the run never waits on the dashboard.
 - ADR 0004: one new Persian string (D10), given here.
 - ADR 0006: events are read, never changed.
-- [`data-model.md`](../../../.ai/architecture/data-model.md) is the contract for `StageResult` and `IsFinal`; it
+- [`data-model.md`](../../../../.ai/architecture/data-model.md) is the contract for `StageResult` and `IsFinal`; it
   changes in the same plan (§6.16).
 
 ## 4. Decisions already made
