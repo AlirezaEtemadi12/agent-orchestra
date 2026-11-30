@@ -1,12 +1,12 @@
 # Plan 0020 — Lighter review, a manual route, and a guide to the orchestrator
 
-**Status:** Running
-**Created:** 2026-11-30 · **Updated:** 2026-11-30 · **Done:** —
+**Status:** Done 2026-11-30 — run 0020-lighter-review, committed as `f264a4c`, merged as `edf03fe` (not pushed)
+**Created:** 2026-11-30 · **Updated:** 2026-11-30 · **Done:** 2026-11-30
 **Preview:** [`preview.html`](preview.html) — approved by the owner on 2026-11-30
-**Run:** —
+**Run:** 0020-lighter-review
 **Repos:** Project-Orchestra
 **Planned by:** Claude Opus 5.5, 2026-11-30. **Executor:** another agent, ideally a cheaper model.
-**Plan review:** — (a different model family than Claude Opus)
+**Plan review:** v1 → FINDINGS (2 blocker, 5 should, 6 nit) by opencode / deepseek-v4.1-flash (a different family than Claude Opus), all 13 applied in v2; v2 → PASS (0 blocker, 0 should, 2 nit) — the two nits are frozen in the approve notes as amendments; no read-back was run for v2 (the executor skipped it — verify covered the diff instead).
 **Decided by:** Alireza, 2026-11-30. Every choice below is already decided — **decide nothing new.** If reality
 contradicts this plan: a line number or a name that moved - follow the plan's intent and say so in the phase
 report; a real contradiction - answer BLOCKED with the reason.
@@ -52,7 +52,7 @@ time, one model under three names, a phaseless Implement row) are plan 0021, wri
 
 ## 0. Ground rules for the executor
 
-1. Follow [`../../workflow.md`](../../workflow.md): the orchestrator creates and checks out the
+1. Follow [`../../workflow.md`](../../../workflow.md): the orchestrator creates and checks out the
    branch - create, switch or delete none; never commit/push/merge unless asked in that message; one
    phase = one uncommitted diff.
 2. **No Persian is typed by the executor.** Every Persian string this plan needs is quoted in §6 and is copied
@@ -95,11 +95,11 @@ from setup.
 
 ## 3. Rules that apply
 
-- [`workflow.md`](../../workflow.md) "Rules about rules": this plan removes the rules it replaces (listed in §4 D14).
-- [ADR 0002](../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md): the engine reports; the
+- [`workflow.md`](../../../workflow.md) "Rules about rules": this plan removes the rules it replaces (listed in §4 D14).
+- [ADR 0002](../../../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md): the engine reports; the
   new `-ReviewFile` path sends the same `review` history event as a model review, fire-and-forget.
-- [ADR 0004](../../../.ai/decisions/0004-persian-and-english.md): no Persian retyped.
-- [`.ai/engine/conventions.md`](../../../.ai/engine/conventions.md) for `engine/` code (PowerShell 5.1).
+- [ADR 0004](../../../../.ai/decisions/0004-persian-and-english.md): no Persian retyped.
+- [`.ai/engine/conventions.md`](../../../../.ai/engine/conventions.md) for `engine/` code (PowerShell 5.1).
 
 ## 4. Decisions already made
 
@@ -307,7 +307,7 @@ Add one line at the top of `.orchestra/workflow.md` after the AUTHORITATIVE note
 
 `plan-reviewer`: replace "answers must-fix / should-fix / minor with the smallest change that resolves each one"
 with "answers with `blocker` / `should` / `nit` findings and the smallest change that resolves each one, as
-[`../prompts/check-plan.md`](../prompts/check-plan.md) says". `implementer`: add "Test and style files beside a
+[`../prompts/check-plan.md`](../../prompts/check-plan.md) says". `implementer`: add "Test and style files beside a
 listed file may change; it names them in its report." `verifier`: add "A test or style file beside a listed file
 is not outside the plan; the report names it."
 
@@ -424,7 +424,7 @@ End with `VERDICT: PASS` or `VERDICT: FAIL` and the reasons. Fix nothing.
 ### 6.13 `skills/pick-plan/SKILL.md` (both copies)
 
 Row `no run, plan Draft` becomes: ask "Is the plan approved? Orchestrator or by hand?" and wait. Orchestrator →
-the orchestrate skill, step 1. By hand → give the line from [`../../prompts/review-plan.md`](../../prompts/review-plan.md)
+the orchestrate skill, step 1. By hand → give the line from [`../../prompts/review-plan.md`](../../../prompts/review-plan.md)
 to paste into another model, and stop. Add a row: `no run, plan Approved (done by hand)` → ask "Record the review
 and run the orchestrator, or implement by hand?"; the first → orchestrate step 1(b); the second → give the line
 from `prompts/implement-by-hand.md`. Step 4's sentence "Once the owner picks, the run continues as

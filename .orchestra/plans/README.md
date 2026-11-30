@@ -28,3 +28,5 @@ without deciding anything. The process is [`../workflow.md`](../workflow.md); th
 | [0017](done/0017-board-card/plan.md) | Board card: project first, plan second, a step strip and a progress bar; a closed card shows only its outcome | Done | 2026-11-26 | 2026-11-26 |
 | [0018](done/0018-plans-done-folder/plan.md) | Finished plans move to plans/done/ with their links fixed by the engine; a plan's state is read from git | Done | 2026-11-26 | 2026-11-26 |
 | [0019](done/0019-version-and-hand-close/plan.md) | The app's version in the title and sidebar; a plan done by hand closes as «دستی انجام شد»; the board card's header and footer | Done | 2026-11-26 | 2026-11-27 |
+| [0020](done/0020-lighter-review/plan.md) | Lighter review: a new round only for a fixed blocker or should; one vocabulary; record an outside review; manual prompts; a guide | Done | 2026-11-30 | 2026-11-30 |
+| [0021](0021-run-data-fixes/plan.md) | Run data: the verify and implement model, one time conversion, history read from `event` + `data`, one row per attempt, file counts from lists, models grouped on the quality page, a closed run reads `Closed` | Draft | 2026-11-30 | 2026-11-30 |
