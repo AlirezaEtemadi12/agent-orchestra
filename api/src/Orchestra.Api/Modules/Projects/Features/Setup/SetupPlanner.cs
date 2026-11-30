@@ -51,7 +51,7 @@ public sealed class SetupPlanner(
 
         foreach (var file in templates.Files)
         {
-            if ((custom.Prompts && file.StartsWith("prompts/", StringComparison.Ordinal))
+            if ((custom.Prompts && file.StartsWith("prompts/", StringComparison.Ordinal) && !ManualPrompts.Contains(file))
                 || (custom.Roles && file.StartsWith("roles/", StringComparison.Ordinal)))
             {
                 continue;
@@ -173,6 +173,18 @@ public sealed class SetupPlanner(
             return false;
         }
     }
+
+    /// <summary>The prompts of the manual route (plan 0020) and the two they point at. The skills and
+    /// workflow.md link them under <c>.orchestra/prompts/</c>, so they are planned even when the project's
+    /// engine prompts live in a folder of its own; the engine never reads them there.</summary>
+    private static readonly HashSet<string> ManualPrompts = new(StringComparer.Ordinal)
+    {
+        "prompts/review-plan.md",
+        "prompts/check-plan.md",
+        "prompts/implement-by-hand.md",
+        "prompts/implement.md",
+        "prompts/verify-by-hand.md",
+    };
 
     /// <summary>Plan 0013 D15: whether the project's existing config points the engine at a prompts or roles
     /// folder of its own, in which case the template rows for the standard folders are not planned.</summary>
