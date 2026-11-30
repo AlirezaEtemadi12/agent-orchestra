@@ -48,8 +48,16 @@ public sealed class EventData
         };
     }
 
+    /// <summary>Plan 0021 D6: a file list counts as its length; a number or a numeric text stays a number.</summary>
     public int? Int(string name)
     {
+        if (_root.ValueKind == JsonValueKind.Object
+            && _root.TryGetProperty(name, out var element)
+            && element.ValueKind == JsonValueKind.Array)
+        {
+            return element.GetArrayLength();
+        }
+
         var text = Text(name);
 
         return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)

@@ -149,8 +149,20 @@ set, else the token the dashboard generates and keeps in `<data>/report-token` �
 Twelve tables: the eleven above plus `LibraryItem`. `Run` also carries `EffectiveConfigJson` (plan 0006
 D10), the config a run started with, filled from its archive or from `runs/<id>/config.effective.json`.
 
-`IsFinal` is true for a ledger line and for the last `history[]` entry of each stage; queries over
-"the outcome" use only `IsFinal` rows, queries over "per round" use `history[]` rows.
+`StageResult` holds **one row per attempt**. After every source is merged, the rows of one
+`(Stage, Round, Phase)` that an event also reported are folded into the last event row: the event's time
+stays, every field the row lacks is taken from the newest file row first, the folded file rows are removed,
+and an earlier event row of the same key stays as the history of that attempt. A group no event touched is
+unchanged, so a ledger-only run keeps the block time it was given.
+
+`IsFinal` marks the outcome row of each `(stage, round, phase)`: queries over "the outcome" read `IsFinal`
+rows, queries over "per round" read every row. A run with `ClosedAt` set whose status still reads open
+(`Planning`, `Reviewing`, `NeedsInput`, `AwaitingApproval`, `Approved`, `DryRun`, `Implementing`,
+`Implemented`) is stored as `Closed`; `Verified`, `DoneByHand`, `VerifyFailed` and `Violation` stay,
+because they are outcomes. A task.json history entry is read from `event`, with its fields in `data` — the
+old flat `stage` shape is read too — and an event name that is no stage (`plan`, `approve`,
+`close-by-hand`, …) makes no row. A file list (`changed`, `outsidePlan`, `violations`) counts as its
+length.
 
 ## The library
 

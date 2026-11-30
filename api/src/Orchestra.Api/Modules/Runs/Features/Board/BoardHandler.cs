@@ -291,6 +291,13 @@ public sealed class BoardHandler(
             status = run?.Status ?? status;
         }
 
+        // Plan 0021 D15: a closed run whose status still reads open (a `close -Force` of a planning run
+        // sends `Planning`) says Closed; the engine's own word stays in its files.
+        if (closed && RunStatus.IsOpen(status))
+        {
+            status = RunStatus.Closed;
+        }
+
         var startedAt = run is not null && run.CreatedAt != default ? run.CreatedAt : first.At;
         var elapsed = (long)Math.Max(0, (last.At - startedAt).TotalSeconds);
 

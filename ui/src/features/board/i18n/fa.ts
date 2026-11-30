@@ -24,6 +24,7 @@ export const boardFa = {
     "DoneByHand": "دستی انجام شد",
     "VerifyFailed": "ناموفق",
     "Violation": "ناموفق",
+    "Closed": "بسته‌شده",
     "interrupted": "متوقف‌شده"
   },
   "activity": {

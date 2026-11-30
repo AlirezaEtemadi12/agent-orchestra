@@ -1,3 +1,4 @@
+using Orchestra.Api.Modules.Events;
 using Orchestra.Api.Modules.Import;
 using Orchestra.Api.Modules.Import.Archive;
 using Orchestra.Api.Modules.Import.Ledger;
@@ -161,6 +162,116 @@ public sealed class RunAssemblerTests
         var run = RunAssembler.Build("demo", blocks, [], [archive], [], Clock).Should().ContainSingle().Subject;
 
         run.CreatedAt.Should().Be(at);
+    }
+
+    [Fact]
+    public void A_task_rows_time_is_the_readers_time_and_is_not_converted_again()
+    {
+        var zone = TimeZoneInfo.CreateCustomTimeZone(
+            "test-plus-0330", TimeSpan.FromMinutes(210), "Test +03:30", "Test +03:30");
+        var clock = new SourceClock(zone);
+
+        const string json = """
+            {
+              "id": "T-CK-001",
+              "status": "Implemented",
+              "branch": "plan-0103-clock",
+              "history": [
+                { "event": "review", "round": 1, "verdict": "PASS", "at": "2026-11-16T14:40:00" }
+              ]
+            }
+            """;
+
+        var task = TaskJsonReader.Read(json, "T-CK-001/task.json", clock).Snapshot!;
+        var row = RunAssembler.Build("demo", [], [task], [], [], clock)
+            .Should().ContainSingle().Subject.Stages.Should().ContainSingle().Subject;
+
+        row.At.Should().Be(task.History[0].At);
+        row.At.Should().Be(new DateTime(2026, 11, 16, 11, 10, 0, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public void The_real_shape_gives_one_final_implement_row_from_the_phase_record()
+    {
+        var task = TaskJsonReader
+            .Read(FixtureFiles.Text("task.real-shape.json"), "task.real-shape.json", Clock)
+            .Snapshot!;
+
+        var run = RunAssembler.Build("demo", [], [task], [], [], Clock).Should().ContainSingle().Subject;
+        var implement = run.Stages.Where(row => row.Stage == StageKind.Implement).ToList();
+
+        implement.Should().ContainSingle().Which.Phase.Should().Be(1);
+        implement[0].IsFinal.Should().BeTrue();
+        implement[0].Adapter.Should().Be("opencode");
+        implement[0].Model.Should().Be("opencode-go/demo-coder");
+        implement[0].Changed.Should().Be(3);
+        implement[0].OutsidePlan.Should().Be(1);
+
+        run.Stages.Should().NotContain(row => row.Stage == StageKind.Implement && row.Phase == null);
+        run.Stages.Should().NotContain(row => row.Model == string.Empty);
+    }
+
+    [Theory]
+    [InlineData("Planning")]
+    [InlineData("Reviewing")]
+    [InlineData("NeedsInput")]
+    [InlineData("AwaitingApproval")]
+    [InlineData("Approved")]
+    [InlineData("DryRun")]
+    [InlineData("Implementing")]
+    [InlineData("Implemented")]
+    public void A_closed_run_with_an_open_status_reads_Closed(string status)
+    {
+        ClosedRun(status).Should().ContainSingle().Which.Status.Should().Be("Closed");
+    }
+
+    [Theory]
+    [InlineData("Verified")]
+    [InlineData("DoneByHand")]
+    [InlineData("VerifyFailed")]
+    [InlineData("Violation")]
+    public void A_closed_run_keeps_its_outcome_status(string status)
+    {
+        ClosedRun(status).Should().ContainSingle().Which.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void An_open_run_keeps_its_status()
+    {
+        RunAssembler.Build("demo", [], [StatusTask("Approved")], [], [], Clock)
+            .Should().ContainSingle().Which.Status.Should().Be("Approved");
+    }
+
+    private static IReadOnlyList<RunEntity> ClosedRun(string status)
+    {
+        var task = StatusTask(status);
+        var closed = new RunEventEntity
+        {
+            Id = Guid.NewGuid(),
+            ProjectId = "demo",
+            TaskId = task.TaskId!,
+            Branch = task.Branch,
+            At = new DateTime(2026, 11, 20, 7, 0, 0, DateTimeKind.Utc),
+            Seq = 2,
+            Kind = EventKinds.RunClosed,
+            DataJson = "{}",
+            ReceivedAt = new DateTime(2026, 11, 20, 7, 0, 0, DateTimeKind.Utc),
+        };
+
+        return RunAssembler.Build("demo", [], [task], [], [closed], Clock);
+    }
+
+    private static TaskSnapshot StatusTask(string status)
+    {
+        return new TaskSnapshot
+        {
+            File = "T-CL-001/task.json",
+            TaskId = "T-CL-001",
+            Repo = "Api",
+            Status = status,
+            Branch = "plan-0104-closed",
+            CreatedAt = new DateTime(2026, 11, 20, 6, 0, 0, DateTimeKind.Utc),
+        };
     }
 
     private static string Block(string taskId, string kind, string localTime, string branch)

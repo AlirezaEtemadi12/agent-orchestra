@@ -97,6 +97,7 @@ const STATUS_KEYS = {
   DoneByHand: 'status.DoneByHand',
   VerifyFailed: 'status.VerifyFailed',
   Violation: 'status.Violation',
+  Closed: 'status.Closed',
 } as const;
 
 const LANE_TINT: Record<BoardLane, { done: string; current: string }> = {
