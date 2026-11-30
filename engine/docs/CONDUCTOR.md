@@ -84,7 +84,8 @@ without `-Retry` skips the automatic hops until the answer is stored.
    previews from there. **Do not write the plan until the user approves the preview**; every change
    they ask for is made in the preview first. When the plan is written, its "Decided by" line names the
    approved preview file. Skip this step only for a change with nothing on screen (a service, a session
-   fix, docs) — say so in one line.
+   fix, docs) — say so in one line. A review done outside the orchestrator joins a run with
+   `run.ps1 new -PlanFile <plan> -ReviewedBy "<model>" -ReviewFile <review.md>`.
 
 2. **Check the graph is current — free, before you read source.**
    `powershell -NoProfile -File .orchestra/run.ps1 graph -Check` writes nothing and calls no model:
@@ -133,20 +134,16 @@ without `-Retry` skips the automatic hops until the answer is stored.
      `**Planned by:** <model>, <date>` to the plan, then rerun. Pass `-PlanFamily <family>` only when
      the owner says the author is not a model (e.g. `-PlanFamily human` for a plan the owner wrote).
 
-5. **Read the summary.** On review FINDINGS: judge and fix the plan as the
-   orchestrate skill's steps 2-3 say, then run.ps1 revise <taskId> -PlanFile <plan> -NoReadBack.
+5. **Read the summary, then the review loop.** On FINDINGS, fix the plan and run the next round as the
+   orchestrate skill's steps 3-5 say: one round only after a fixed blocker or should, nits in the approve
+   notes, then the read-back loop with its three-cycle cap - the skill owns those rules, they are not repeated
+   here.
 
-5b. **Read-back only after the review passes (owner's rule, 2026-11-16).** A fresh read-back explores the
-   repo and takes ~25 min; a review takes 1-5 min. So review rounds run with `-NoReadBack`, and only once
-   the review is PASS does `run.ps1 readback <taskId>` run.
-   - Its findings are judged like the review's (orchestrate skill, step 4).
-   - At most 10 read-backs per run; past that, bring the disagreement to the owner. (The owner may lower
-     it to 2 if long loops start to hurt.)
-   - Who does what (owner's choice, 2026-11-17): the **review** runs on the implementer's own model
-     (DeepSeek), so it catches what would block it at implement time; the **read-back** runs on another
-     family (GLM) as a second pair of eyes. `implement` then continues the DeepSeek review session and
-     `verify` the GLM read-back session, so each keeps its cache; when the role changes in a session it
-     gets that role's full instructions, not a short follow-up.
+   The **review** runs on the implementer's own model (DeepSeek), so it catches what would block it at
+   implement time; the **read-back** runs on another family (GLM) as a second pair of eyes, and only once the
+   review is clean. `implement` then continues the DeepSeek review session and `verify` the GLM read-back
+   session, so each keeps its cache; when the role changes in a session it gets that role's full instructions,
+   not a short follow-up.
 
 6. **Approve** - the orchestrate skill, step 5: no second approval.
 
@@ -229,8 +226,8 @@ without `-Retry` skips the automatic hops until the answer is stored.
 - **How each agent is reached** is the adapter's `transport` in `orchestrator.json` (described by its
   `adapterTransport` key): `cli` runs the adapter's command and reads stdout; `inbox` writes a prompt for a
   human to hand to the agent. Any adapter name can be `inbox` (a desktop app, a tool whose terms forbid
-  scripting it); `manual` is the inbox by default. Inbox hops are allowed only in plan-reviewer, readback and
-  verifier.
+  scripting it); `manual` is the inbox by default. An inbox hop is allowed in every role but the planner (the
+  plan's author must be a model).
 - **`exit 3` / `DEFERRED`:** an `inbox` hop (a desktop app or an interactive tool) wrote its prompt to
   `runs/<id>/inbox/<key>.md` and is waiting for a human. Nothing failed and `task.json` is untouched.
   `run.ps1 queue` lists every such request (free); `run.ps1 answer <taskId> <key> <file>` stores the

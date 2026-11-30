@@ -21,10 +21,11 @@
 2. The newest [`.ai/context/session-*.md`](.ai/context/) — what the last session left open.
 3. [`.orchestra/workflow.md`](.orchestra/workflow.md) — the four gates every task passes.
 4. A plan handed to you: read that file in [`.orchestra/plans/`](.orchestra/plans/) first, and only the docs it lists.
+5. [`.orchestra/GUIDE.md`](.orchestra/GUIDE.md) - both flows drawn and every command.
 
 ## The rules that bite first
 
-1. **Understanding, preview, plan; then review, branch, hand over uncommitted** — [`workflow.md`](.orchestra/workflow.md); the executor's procedure is [`skills/orchestrate`](.orchestra/skills/orchestrate/SKILL.md).
+1. **Understanding, preview, plan; the owner approves the plan and picks orchestrator or by hand; "review" is review only** — [`workflow.md`](.orchestra/workflow.md); the orchestrator run is [`skills/orchestrate`](.orchestra/skills/orchestrate/SKILL.md), the flows are drawn in [`GUIDE.md`](.orchestra/GUIDE.md).
 2. **The orchestrator never depends on the dashboard.** A run works the same with the dashboard down;
    reporting to it is fire-and-forget — [ADR 0002](.ai/decisions/0002-runner-reports-dashboard-never-commands.md).
 3. **Read-only first; writes only through setup.** The dashboard shows and compares; it does not approve,

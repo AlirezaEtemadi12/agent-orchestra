@@ -6,7 +6,7 @@
 | # | Gate | In one line |
 |---|---|---|
 | 1 | **Plan** | Understanding → preview → plan, before touching a file |
-| 2 | **Review** | Another model family reviews; then the executor goes on, asking only for decisions |
+| 2 | **Review** | Another model family reviews; the owner approves the plan and picks orchestrator or by hand |
 | 3 | **Branch** | New branch first, *then* edit |
 | 4 | **Hand over** | Leave it uncommitted for the owner to review |
 
@@ -30,19 +30,27 @@
 A plan decides everything; an implementer decides nothing. The header names its author on a
 **`Planned by:`** line (the orchestrator reads the author's model family from it).
 
-## Gate 2 — Review, then go
+## Gate 2 — Review, then the owner's word
 
-The plan is reviewed by a **different model family** than the planner's, then read back by the
-implementer's model. The owner's approval of the preview and the understanding (gate 1) is the go for the
-whole run: the executor judges the findings, fixes what needs no decision, approves and implements without
-asking again, and asks the owner only for a decision - `skills/orchestrate/SKILL.md`. Questions belong to
-gate 1, at the latest to review; none stops an implementation.
+The plan is reviewed by a **different model family** than the planner's. When the plan is written, the planner
+asks two questions and waits: **is the plan approved?** and **orchestrator or by hand?** Starting a review counts
+as approving the plan.
 
-- Work done by hand outside the orchestrator still asks, in so many words, whether to implement - and waits.
-  "do it", "go ahead", «بزن بریم», «پیاده‌سازی کن» are approval. A question or a comment is not.
-  It is closed like any plan - [`skills/close-plan`](skills/close-plan/SKILL.md) step 3 says how.
+- **"Review the plan"** means review only: [`prompts/review-plan.md`](prompts/review-plan.md) (the
+  `review-plan` skill), report, stop. Nothing is run or implemented.
+- **"Run the orchestrator"** means the whole run to verify, without asking again except for a decision -
+  [`skills/orchestrate/SKILL.md`](skills/orchestrate/SKILL.md) owns the review loop.
+- **By hand:** the owner relays reviews between a reviewer and the planner until no blocker and no should is
+  left, then either records the review (`run.ps1 new … -ReviewedBy … -ReviewFile …`) and runs the orchestrator,
+  or implements with [`prompts/implement-by-hand.md`](prompts/implement-by-hand.md) and verifies with
+  [`prompts/verify-by-hand.md`](prompts/verify-by-hand.md). Implementing by hand still waits for the owner's
+  word ("do it", "go ahead", «بزن بریم», «پیاده‌سازی کن»); a question or a comment is not a yes. It is closed like any
+  plan - [`skills/close-plan`](skills/close-plan/SKILL.md) step 3 says how.
 - Read-only work (reading, answering, reviewing, writing an understanding, a preview or a plan file)
   needs no approval.
+
+Findings are `blocker`, `should` or `nit`; a review ends `VERDICT: PASS` or `VERDICT: FINDINGS`
+([`prompts/check-plan.md`](prompts/check-plan.md)). A new review round follows only a fixed blocker or should.
 
 ## Gate 3 — Branch before you edit
 

@@ -8,6 +8,8 @@ param(
     [string]$Config,
     [string]$PlanFile,
     [string]$PlanFamily = 'claude-opus',
+    [string]$ReviewedBy,
+    [string]$ReviewFile,
     [switch]$AutoRevise,
     [switch]$NoReadBack,
     [switch]$Force,
@@ -65,9 +67,14 @@ USAGE
   run.ps1 new <taskId> <repo> "<task>" -PlanFile plan.md [-PlanFamily claude-opus] [-AutoRevise]
                                               conductor mode: your plan enters at gate 2; FINDINGS stop
                                               for YOU to revise (or -AutoRevise hands it to the planner chain)
+  run.ps1 new -PlanFile <folder>/plan.md -ReviewedBy "<model>" -ReviewFile <review.md>
+                                              a review done outside the orchestrator (VERDICT: PASS, no
+                                              blocker or should) is recorded as review v1; the run waits
+                                              for approve. No model is called.
   run.ps1 new <taskId> <repo> "<task>" -DryRun   build prompts only, no model calls, no repo writes
   run.ps1 revise <taskId> ["notes"] [-PlanFile v2.md]
-                                              one more round: your new plan file, or the planner with your notes
+                                              one more round: your new plan file, or the planner with your notes;
+                                              refused after a PASS with nothing open (-Force)
   run.ps1 readback <taskId>                   implementer (read-only) reports where it would have to guess
   run.ps1 review <taskId>                     gate 2 again for the plan already on disk: it writes no new
                                               version, so a deferred plan-reviewer answer still matches
@@ -295,7 +302,7 @@ function New-PlannerExtra {
     [void]$sb.AppendLine("Working directory (repo root): $RepoPath")
     if ($PrevPlan) {
         [void]$sb.AppendLine()
-        [void]$sb.AppendLine("REVISION ROUND. Revise the plan below. Resolve every blocker and should-fix finding, or explain in the plan why a finding is wrong. Keep what was not criticised.")
+        [void]$sb.AppendLine("REVISION ROUND. Revise the plan below. Resolve every blocker and should finding, or explain in the plan why a finding is wrong. Keep what was not criticised.")
         [void]$sb.AppendLine()
         [void]$sb.AppendLine("### Previous plan")
         [void]$sb.AppendLine($PrevPlan)
@@ -520,7 +527,7 @@ function Invoke-ReviewStep {
     $rv = Get-Verdict $text
     $c = Get-Counts $text
     # A missing verdict line is its own state: the reply stopped mid-way, which is neither a finding round
-    # nor a PASS. Neither is a PASS that still lists blockers/should-fixes.
+    # nor a PASS. Neither is a PASS that still lists blockers/shoulds.
     $verdict = if ($rv) { $rv.Kind } else { 'NO_VERDICT' }
     if ($verdict -eq 'PASS' -and ($c.blockers + $c.should) -gt 0) { $verdict = 'FINDINGS' }
     $differ = Test-Gate2ModelDiffer -Ctx $Ctx -PlannerFamily $State.plan.family -ReviewerFamily $review.Family
@@ -1203,7 +1210,7 @@ function Resolve-PlanFamily {
 }
 
 function Cmd-New {
-    param($Ctx, [string]$TaskId, [string]$Repo, [string]$TaskText, [string]$PlanFile, [string]$PlanFamily, [switch]$AutoRevise, [switch]$NoReadBack, [switch]$DryRun)
+    param($Ctx, [string]$TaskId, [string]$Repo, [string]$TaskText, [string]$PlanFile, [string]$PlanFamily, [string]$ReviewedBy, [string]$ReviewFile, [switch]$AutoRevise, [switch]$NoReadBack, [switch]$DryRun)
     # D4 (plan 0013): with -PlanFile and no <taskId>, the plan's own header supplies the id, the repos and
     # the task text. The positional form is unchanged for an old plan.
     $header = $null
@@ -1239,6 +1246,10 @@ function Cmd-New {
     if (-not (Test-RepoKnown $Ctx $Repo)) { throw "unknown repo '$Repo' (have: $($Ctx.Config.repos.PSObject.Properties.Name -join ', '))" }
     if (Test-Path -LiteralPath (Join-Path (Get-TaskDir $Ctx $TaskId) 'task.json')) { throw "run '$TaskId' already exists; use revise/status, or pick a new id" }
     if ($PlanFile -and -not (Test-Path -LiteralPath $PlanFile)) { throw "plan file not found: $PlanFile" }
+    # Plan 0020 D9: an outside review is recorded by the pair (-ReviewedBy, -ReviewFile).
+    if (($ReviewedBy -and -not $ReviewFile) -or ($ReviewFile -and -not $ReviewedBy)) { throw "-ReviewedBy and -ReviewFile go together: the model that reviewed and its review file." }
+    if ($ReviewFile -and (-not $PlanFile -or $AutoRevise -or $DryRun)) { throw "-ReviewedBy/-ReviewFile record an outside review of a plan file; they cannot be combined with -AutoRevise or -DryRun, and need -PlanFile." }
+    if ($ReviewFile -and -not (Test-Path -LiteralPath $ReviewFile)) { throw "review file not found: $ReviewFile" }
     $repoPath = Get-RepoPath $Ctx $Repo
 
     if ($DryRun) {
@@ -1263,6 +1274,20 @@ function Cmd-New {
         $text = Get-Content -LiteralPath $PlanFile -Raw -Encoding UTF8
         $family = Resolve-PlanFamily -PlanText $text -Given $PlanFamily -GivenExplicit $script:PlanFamilyGiven -Previous ''
     }
+    if ($ReviewFile) {
+        # Plan 0020 D9: nothing is written unless the outside review passes gate 2's family rule and is a PASS.
+        $revFamily = Get-FamilyFromAuthor $ReviewedBy
+        if (-not $revFamily) { throw "-ReviewedBy '$ReviewedBy' names no known model; name the model, e.g. -ReviewedBy ""GPT-5.5""." }
+        if (-not (Test-Gate2ModelDiffer -Ctx $Ctx -PlannerFamily $family -ReviewerFamily $revFamily)) {
+            throw "gate 2: the review is by '$revFamily', the plan's own family; the review must come from another family."
+        }
+        $revText = Get-Content -LiteralPath $ReviewFile -Raw -Encoding UTF8
+        $rv = Get-Verdict $revText
+        $c = Get-Counts $revText
+        if (-not $rv -or $rv.Kind -ne 'PASS' -or ($c.blockers + $c.should) -gt 0) {
+            throw "the review file must end with VERDICT: PASS and list no blocker or should (found: verdict=$(if ($rv) { $rv.Kind } else { 'none' }), blockers=$($c.blockers), should=$($c.should)). Fix the plan with the reviewer first."
+        }
+    }
     $state = New-TaskRun -Ctx $Ctx -TaskId $TaskId -Repo $Repo -Task $TaskText
     # D4/D8: the run remembers the plan file it was made from and every repo the plan touches.
     if ($header) {
@@ -1283,7 +1308,7 @@ function Cmd-New {
     $deferred = ''
     $lock = Enter-TaskLock $Ctx $TaskId
     try {
-        if (Get-CfgValue $Ctx 'defaults' 'refreshGraph' $true) {
+        if (-not $ReviewFile -and (Get-CfgValue $Ctx 'defaults' 'refreshGraph' $true)) {
             # Only the target repo: the planner reads that graph, and a sibling checkout is not ours
             # to write into during this run. refresh-graph.ps1 never runs a full rebuild.
             Write-Host "refreshing code graph..." -ForegroundColor DarkGray
@@ -1294,8 +1319,24 @@ function Cmd-New {
             Set-Prop $state 'mode' 'conductor'
             [void](Add-PlanVersion -Ctx $Ctx -State $state -PlanText $text -Adapter 'conductor' -Model 'chat' -Family $family)
             Save-TaskState -Ctx $Ctx -TaskId $TaskId -State $state
-            $deferred = (Invoke-Gate2 -Ctx $Ctx -State $state -ReadBack $readBack).Deferred
-            if ($AutoRevise -and -not $deferred) { $deferred = Invoke-ReviseLoop -Ctx $Ctx -State $state -MaxRounds ([int](Get-CfgValue $Ctx 'revise' 'maxAutoRounds' 2)) -ReadBack $readBack }
+            if ($ReviewFile) {
+                # Plan 0020 D9: a review done outside the orchestrator is review v1; no model, no read-back.
+                $round = [int]$state.round
+                $file = Save-Artifact -Ctx $Ctx -TaskId $TaskId -Name "plan.findings.v$round" -Content $revText
+                Set-Prop $state 'review' ([pscustomobject]@{
+                    adapter = 'manual'; model = $ReviewedBy; family = $revFamily; artifact = $file; round = $round
+                    verdict = 'PASS'; verdictLine = $true; modelsDiffer = $true
+                    blockers = 0; should = 0; nits = $c.nits; session = ''; outside = $true
+                })
+                Add-History -Ctx $Ctx -State $state -Event 'review' -Data @{ round = $round; model = "manual:$ReviewedBy"; verdict = 'PASS' }
+                Set-Prop $state 'status' 'AwaitingApproval'
+                Save-TaskState -Ctx $Ctx -TaskId $TaskId -State $state
+                Write-Host "review v$round recorded from $ReviewedBy (outside the orchestrator); no read-back. Next: run.ps1 approve $TaskId [`"nits`"]" -ForegroundColor Green
+            }
+            else {
+                $deferred = (Invoke-Gate2 -Ctx $Ctx -State $state -ReadBack $readBack).Deferred
+                if ($AutoRevise -and -not $deferred) { $deferred = Invoke-ReviseLoop -Ctx $Ctx -State $state -MaxRounds ([int](Get-CfgValue $Ctx 'revise' 'maxAutoRounds' 2)) -ReadBack $readBack }
+            }
         }
         else {
             Set-Prop $state 'mode' 'auto'
@@ -1313,12 +1354,19 @@ function Cmd-New {
 }
 
 function Cmd-Revise {
-    param($Ctx, [string]$TaskId, [string]$Notes, [string]$PlanFile, [switch]$NoReadBack, [switch]$Retry)
+    param($Ctx, [string]$TaskId, [string]$Notes, [string]$PlanFile, [switch]$NoReadBack, [switch]$Force, [switch]$Retry)
     if (-not $TaskId) { throw 'usage: run.ps1 revise <taskId> ["notes"] [-PlanFile v2.md]' }
     $state = Get-TaskState -Ctx $Ctx -TaskId $TaskId
     Write-ProfileVersionLine $Ctx $TaskId
     if (@('AwaitingApproval', 'NeedsInput') -notcontains $state.status) { throw "run '$TaskId' is '$($state.status)'; revise works before approval only" }
     if ($PlanFile -and -not (Test-Path -LiteralPath $PlanFile)) { throw "plan file not found: $PlanFile" }
+    # Plan 0020 D5: after a PASS review with nothing open the plan is not rewritten; the nits go in approve.
+    $cur = [int]$state.round
+    $reviewPassed = ($state.review -and [int]$state.review.round -eq $cur -and $state.review.verdict -eq 'PASS')
+    if ($reviewPassed -and -not (Get-OpenFindings $state) -and -not $Force) {
+        throw ("nothing is open on v$cur (review PASS" + $(if ($state.PSObject.Properties['readback'] -and $state.readback -and [int]$state.readback.round -eq $cur) { ', read-back PASS' } else { '' }) +
+            "). Put the nits in the approval: run.ps1 approve $TaskId `"<nits>`" - or revise -Force to review a new version anyway.")
+    }
     $readBack = (-not $NoReadBack) -and [bool](Get-CfgValue $Ctx 'readback' 'enabled' $true)
     $lock = Enter-TaskLock $Ctx $TaskId
     try {
@@ -2200,8 +2248,8 @@ try {
         'pools'     { Cmd-Pools -Ctx $ctx }
         'plans'     { Cmd-Plans -Ctx $ctx -Sub $Arg1 -Number $Arg2 }
         'health'    { exit (Cmd-Health -Ctx $ctx -TimeoutSec ([int]$ctx.Config.preflight.timeoutSec)) }
-        'new'       { Cmd-New -Ctx $ctx -TaskId $Arg1 -Repo $Arg2 -TaskText $Arg3 -PlanFile $PlanFile -PlanFamily $PlanFamily -AutoRevise:$AutoRevise -NoReadBack:$NoReadBack -DryRun:$DryRun }
-        'revise'    { Cmd-Revise -Ctx $ctx -TaskId $Arg1 -Notes $Arg2 -PlanFile $PlanFile -NoReadBack:$NoReadBack -Retry:$Retry }
+        'new'       { Cmd-New -Ctx $ctx -TaskId $Arg1 -Repo $Arg2 -TaskText $Arg3 -PlanFile $PlanFile -PlanFamily $PlanFamily -ReviewedBy $ReviewedBy -ReviewFile $ReviewFile -AutoRevise:$AutoRevise -NoReadBack:$NoReadBack -DryRun:$DryRun }
+        'revise'    { Cmd-Revise -Ctx $ctx -TaskId $Arg1 -Notes $Arg2 -PlanFile $PlanFile -NoReadBack:$NoReadBack -Force:$Force -Retry:$Retry }
         'readback'  { Cmd-ReadBack -Ctx $ctx -TaskId $Arg1 -Retry:$Retry }
         'status'    { Cmd-Status -Ctx $ctx -TaskId $Arg1 }
         'queue'     { Cmd-Queue -Ctx $ctx -TaskId $Arg1 }

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan 0020 preview</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--text:#1f1f1d;--muted:#6b6a65;--line:#e4e2db;--accent:#185fa5;--acc-bg:#e6f1fb;--warn-bg:#faeeda;--warn:#854f0b;--ok-bg:#eaf3de;--ok:#3b6d11;--teal-bg:#e1f5ee;--teal:#0f6e56;--pur-bg:#eeedfe;--pur:#534ab7;--gray-bg:#f1efe8;--gray:#5f5e5a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1b;--card:#262624;--text:#ecebe6;--muted:#a3a29b;--line:#3a3936;--accent:#85b7eb;--acc-bg:#0c447c;--warn-bg:#412402;--warn:#fac775;--ok-bg:#173404;--ok:#c0dd97;--teal-bg:#04342c;--teal:#9fe1cb;--pur-bg:#26215c;--pur:#cecbf6;--gray-bg:#2c2c2a;--gray:#d3d1c7}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;font-weight:500}h2{font-size:17px;font-weight:500;margin-top:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}
+.m{color:var(--muted)}code,.ltr{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;vertical-align:top}th{font-weight:500;color:var(--muted)}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.w{background:var(--warn-bg);color:var(--warn)}.o{background:var(--ok-bg);color:var(--ok)}.a{background:var(--acc-bg);color:var(--accent)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:Vazirmatn,Tahoma,system-ui,sans-serif}
+.nt{font-size:14px;font-weight:500}.ns{font-size:12px}
+.g rect{fill:var(--gray-bg);stroke:var(--gray)}.g text{fill:var(--gray)}.g .nt{fill:var(--text)}
+.y rect{fill:var(--warn-bg);stroke:var(--warn)}.y text{fill:var(--warn)}
+.t rect{fill:var(--teal-bg);stroke:var(--teal)}.t text{fill:var(--teal)}
+.p rect{fill:var(--pur-bg);stroke:var(--pur)}.p text{fill:var(--pur)}
+.k rect{fill:var(--ok-bg);stroke:var(--ok)}.k text{fill:var(--ok)}
+.ar{stroke:var(--muted);stroke-width:1.2;fill:none}
+.lg{fill:var(--muted);font-size:12px}
+ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body><main>
+<h1>پلن 0020 — مرور سبک‌تر، روال دستی، و راهنمای ارکستر</h1>
+<p class="m">پیش‌نمایش برای تأیید پیش از نوشتن پلن. این پلن صفحهٔ تازه‌ای در اپ ندارد؛ قوانین، پرامپت‌ها، مهارت‌ها و دو تغییر کوچک در engine را عوض می‌کند و یک راهنما اضافه می‌کند.</p>
+
+<h2>فهم من از درخواست</h2>
+<ul>
+<li><b>مرور کمتر، بدون از دست دادن کیفیت.</b> مرور دوباره فقط وقتی لازم است که blocker یا should اصلاح شده باشد (جایی که پیاده‌ساز مجبور به حدس می‌شد). nit هیچ‌وقت دور تازه نمی‌سازد.</li>
+<li><b>read-back می‌ماند</b> ولی یافته‌اش فقط با یک مرور بسته می‌شود؛ اگر آن مرور تمیز بود، مستقیم approve. اگر چیزی پیدا کرد، اصلاح و یک read-back دیگر.</li>
+<li><b>بعد از PASS نهایی پلن بازنویسی نمی‌شود</b>؛ nitها در یادداشت approve می‌روند. engine هم جلوی revise بعد از PASS را می‌گیرد.</li>
+<li><b>«مرور کن» یعنی فقط مرور</b>؛ «ارکستر را اجرا کن» یعنی تا verify خودکار. بعد از نوشتن پلن دو سؤال پرسیده می‌شود: «پلن تأیید است؟» و «ارکستر یا دستی؟». شروع مرور یعنی تأیید پلن.</li>
+<li><b>روال دستی رسمی می‌شود:</b> مرور با مدل دیگر، و بعد یا ثبت مرور در ارکستر و ادامه از approve، یا پیاده‌سازی و verify دستی با ایجنت ارزان.</li>
+<li><b>یک زبان برای یافته‌ها:</b> blocker / should / nit و PASS / FINDINGS در همهٔ پرامپت‌ها، نقش‌ها، مهارت‌ها و مستندات.</li>
+<li><b>قاعدهٔ مانیفست نرم می‌شود:</b> فایل تست یا استایل کنار فایل‌های فهرست مجاز است و فقط گزارش می‌شود.</li>
+<li><b>راهنما</b> با شماتیک هر دو فرایند، جدول دستورها و «به ایجنت چه بگویم».</li>
+<li><b>همهٔ پروژه‌ها:</b> هر تغییر در قالب‌های setup هم می‌رود تا CarChi24، The89Group و DrivingScore هم بگیرند.</li>
+</ul>
+<p class="m"><b>آنچه این پلن نمی‌کند:</b> باگ‌های دیتابیس (مدل در ستون verify، زمان یکسان ردیف‌های ledger، نام‌های سه‌گانهٔ یک مدل، ردیف Implement بی‌فاز) — پلن جدای 0021. setup را روی پروژه‌ها اجرا نمی‌کند؛ بعد از پیاده‌سازی به شما یادآوری می‌شود. engine هیچ‌وقت خودش approve نمی‌کند. داشبورد چیزی را تأیید یا اجرا نمی‌کند.</p>
+
+<h2>شماتیک ۱ — کل فرایند</h2>
+<div class="card">
+<svg viewBox="0 0 680 880" role="img" aria-label="فرایند کلی خودکار و دستی">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>
+<g class="g"><rect x="190" y="20" width="300" height="56" rx="8" stroke-width=".6"/><text class="nt" x="340" y="42" text-anchor="middle">۱. فهم من + پیش‌نمایش</text><text class="ns" x="340" y="64" text-anchor="middle">سؤال‌ها همین‌جا پرسیده می‌شوند</text></g>
+<line class="ar" x1="340" y1="76" x2="340" y2="98" marker-end="url(#ah)"/>
+<g class="g"><rect x="190" y="100" width="300" height="56" rx="8" stroke-width=".6"/><text class="nt" x="340" y="122" text-anchor="middle">۲. نوشتن پلن</text><text class="ns" x="340" y="144" text-anchor="middle">پلنر قوی؛ شاید چند بار عوض شود</text></g>
+<line class="ar" x1="340" y1="156" x2="340" y2="178" marker-end="url(#ah)"/>
+<g class="y"><rect x="190" y="180" width="300" height="56" rx="8" stroke-width=".6"/><text class="nt" x="340" y="202" text-anchor="middle">۳. تأیید پلن (شما)</text><text class="ns" x="340" y="224" text-anchor="middle">شروع مرور = تأیید ضمنی</text></g>
+<line class="ar" x1="340" y1="236" x2="340" y2="258" marker-end="url(#ah)"/>
+<g class="y"><rect x="190" y="260" width="300" height="56" rx="8" stroke-width=".6"/><text class="nt" x="340" y="282" text-anchor="middle">۴. ارکستر یا دستی؟ (شما)</text><text class="ns" x="340" y="304" text-anchor="middle">«ارکستر را اجرا کن» = تا آخر خودکار</text></g>
+<path class="ar" d="M340 316 L340 336 L510 336 L510 358" marker-end="url(#ah)"/>
+<path class="ar" d="M340 336 L170 336 L170 358" marker-end="url(#ah)"/>
+<g class="t"><rect x="380" y="360" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="510" y="382" text-anchor="middle">حلقهٔ مرور خودکار</text><text class="ns" x="510" y="404" text-anchor="middle">شماتیک ۲</text></g>
+<line class="ar" x1="510" y1="416" x2="510" y2="518" marker-end="url(#ah)"/>
+<g class="t"><rect x="380" y="520" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="510" y="542" text-anchor="middle">approve با یادداشت‌ها</text><text class="ns" x="510" y="564" text-anchor="middle">nitها اصلاحیه؛ پلن دست‌نخورده</text></g>
+<line class="ar" x1="510" y1="576" x2="510" y2="598" marker-end="url(#ah)"/>
+<g class="t"><rect x="380" y="600" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="510" y="622" text-anchor="middle">پیاده‌سازی فازها</text><text class="ns" x="510" y="644" text-anchor="middle">ارکستر، بدون توقف بین فازها</text></g>
+<line class="ar" x1="510" y1="656" x2="510" y2="678" marker-end="url(#ah)"/>
+<g class="t"><rect x="380" y="680" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="510" y="702" text-anchor="middle">verify</text><text class="ns" x="510" y="724" text-anchor="middle">FAIL ← یک دور اصلاح</text></g>
+<g class="p"><rect x="40" y="360" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="170" y="382" text-anchor="middle">مرور با مدل دیگر</text><text class="ns" x="170" y="404" text-anchor="middle">فقط گزارش، بدون اجرا</text></g>
+<line class="ar" x1="170" y1="416" x2="170" y2="438" marker-end="url(#ah)"/>
+<g class="p"><rect x="40" y="440" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="170" y="462" text-anchor="middle">اصلاح توسط پلنر</text><text class="ns" x="170" y="484" text-anchor="middle">تا blocker/should صفر؛ بعد nitها</text></g>
+<line class="ar" x1="170" y1="496" x2="170" y2="518" marker-end="url(#ah)"/>
+<g class="y"><rect x="40" y="520" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="170" y="542" text-anchor="middle">ادامه با کدام؟ (شما)</text><text class="ns" x="170" y="564" text-anchor="middle">راست: ثبت مرور در ارکستر</text></g>
+<line class="ar" x1="300" y1="548" x2="378" y2="548" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+<line class="ar" x1="170" y1="576" x2="170" y2="598" marker-end="url(#ah)"/>
+<g class="p"><rect x="40" y="600" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="170" y="622" text-anchor="middle">پیاده‌سازی دستی</text><text class="ns" x="170" y="644" text-anchor="middle">ایجنت ارزان، پرامپت دستی</text></g>
+<line class="ar" x1="170" y1="656" x2="170" y2="678" marker-end="url(#ah)"/>
+<g class="p"><rect x="40" y="680" width="260" height="56" rx="8" stroke-width=".6"/><text class="nt" x="170" y="702" text-anchor="middle">verify دستی</text><text class="ns" x="170" y="724" text-anchor="middle">گیت‌ها + بررسی diff</text></g>
+<path class="ar" d="M510 736 L510 758 L340 758 L340 778" marker-end="url(#ah)"/>
+<path class="ar" d="M170 736 L170 758 L340 758"/>
+<g class="y"><rect x="190" y="780" width="300" height="56" rx="8" stroke-width=".6"/><text class="nt" x="340" y="802" text-anchor="middle">بستن پلن (شما)</text><text class="ns" x="340" y="824" text-anchor="middle">commit و merge فقط با حرف شما</text></g>
+<text class="lg" x="340" y="866" text-anchor="middle">زرد: تصمیم شما · سبزآبی: ارکستر · بنفش: دستی · خط‌چین: دستور تازه</text>
+</svg>
+</div>
+
+<h2>شماتیک ۲ — حلقهٔ مرور خودکار</h2>
+<div class="card">
+<svg viewBox="0 0 680 460" role="img" aria-label="حلقهٔ مرور خودکار">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>
+<g class="t"><rect x="340" y="20" width="280" height="56" rx="8" stroke-width=".6"/><text class="nt" x="480" y="42" text-anchor="middle">۱. مرور (DeepSeek)</text><text class="ns" x="480" y="64" text-anchor="middle">blocker/should ← اصلاح ↻ مرور</text></g>
+<line class="ar" x1="480" y1="76" x2="480" y2="108" marker-end="url(#ah2)"/>
+<g class="t"><rect x="340" y="110" width="280" height="56" rx="8" stroke-width=".6"/><text class="nt" x="480" y="132" text-anchor="middle">۲. read-back (GLM)</text><text class="ns" x="480" y="154" text-anchor="middle">فقط بعد از مرور تمیز</text></g>
+<line class="ar" x1="340" y1="138" x2="262" y2="138" marker-end="url(#ah2)"/>
+<g class="k"><rect x="40" y="110" width="220" height="56" rx="8" stroke-width=".6"/><text class="nt" x="150" y="132" text-anchor="middle">approve</text><text class="ns" x="150" y="154" text-anchor="middle">read-back تمیز</text></g>
+<line class="ar" x1="480" y1="166" x2="480" y2="198" marker-end="url(#ah2)"/>
+<g class="t"><rect x="340" y="200" width="280" height="56" rx="8" stroke-width=".6"/><text class="nt" x="480" y="222" text-anchor="middle">۳. اصلاح + یک مرور</text><text class="ns" x="480" y="244" text-anchor="middle">برای blocker/should های read-back</text></g>
+<line class="ar" x1="340" y1="228" x2="262" y2="228" marker-end="url(#ah2)"/>
+<g class="k"><rect x="40" y="200" width="220" height="56" rx="8" stroke-width=".6"/><text class="nt" x="150" y="222" text-anchor="middle">approve</text><text class="ns" x="150" y="244" text-anchor="middle">مرور تمیز، بی read-back</text></g>
+<line class="ar" x1="480" y1="256" x2="480" y2="288" marker-end="url(#ah2)"/>
+<g class="t"><rect x="340" y="290" width="280" height="56" rx="8" stroke-width=".6"/><text class="nt" x="480" y="312" text-anchor="middle">۴. مرور یافته داشت</text><text class="ns" x="480" y="334" text-anchor="middle">اصلاح ↻ برگشت به read-back</text></g>
+<path class="ar" d="M620 318 L650 318 L650 138 L622 138" marker-end="url(#ah2)"/>
+<g class="g"><rect x="40" y="380" width="580" height="44" rx="8" stroke-width=".6"/><text class="ns" x="330" y="407" text-anchor="middle">nit هیچ‌جا دور تازه نمی‌سازد · سقف: ۳ چرخه، بعد از شما می‌پرسد</text></g>
+</svg>
+</div>
+
+<h2>تصمیم‌ها</h2>
+<table>
+<tr><th>#</th><th>تصمیم</th><th>دلیل</th></tr>
+<tr><td>D1</td><td>«مرور کن» یعنی فقط مرور: گزارش و توقف. «ارکستر را اجرا کن» یعنی تا verify خودکار، جز برای یک تصمیم واقعی. مهارت تازهٔ <span class="ltr">review-plan</span> برای «مرور کن»؛ توضیح مهارت <span class="ltr">orchestrate</span> دیگر با review شروع نمی‌شود.</td><td>ایجنت‌ها بعد از «مرور کن» ارکستر را اجرا می‌کردند چون تنها مهارت مرتبط orchestrate بود.</td></tr>
+<tr><td>D2</td><td>بعد از نوشتن پلن دو سؤال: «پلن تأیید است؟» و «ارکستر یا دستی؟». شروع مرور = تأیید پلن. جملهٔ «تأیید پیش‌نمایش = اجازهٔ کل ران» در گیت ۲ حذف می‌شود.</td><td>پلن بعد از پیش‌نمایش هنوز عوض می‌شود.</td></tr>
+<tr><td>D3</td><td>مرور دوباره فقط بعد از اصلاح blocker یا should. nit هیچ‌جا دور تازه نمی‌سازد.</td><td>دور ۲ معمولاً PASS است؛ دورهای بعدی خطاهای خود اصلاحیه را پیدا می‌کردند.</td></tr>
+<tr><td>D4</td><td>حلقهٔ read-back مطابق شماتیک ۲، با سقف ۳ چرخه. جای سقف ۱۰ read-back و سه دور revise فعلی را می‌گیرد.</td><td>read-back در حدود یک‌سوم ران‌ها blocker تازه پیدا کرد؛ می‌ماند، ولی کوتاه‌تر.</td></tr>
+<tr><td>D5</td><td>بعد از PASS نهایی پلن بازنویسی نمی‌شود؛ nitها در یادداشت approve. engine: <span class="ltr">revise</span> وقتی چیزی باز نیست (مرور PASS و read-back یا نبوده یا PASS) بدون <span class="ltr">-Force</span> رد می‌شود.</td><td>«ی» جاافتادهٔ 0163 و blockerهای 0160 را خود اصلاحیه‌ها ساخته بودند.</td></tr>
+<tr><td>D6</td><td>یک زبان: <span class="ltr">FINDING [blocker|should|nit]</span> و خط پایانی <span class="ltr">VERDICT: PASS|FINDINGS</span>، در همهٔ پرامپت‌ها، نقش‌ها، مهارت‌ها، CONDUCTOR و قالب‌ها.</td><td>امروز سه نام‌گذاری داریم.</td></tr>
+<tr><td>D7</td><td><span class="ltr">check-plan.md</span> قانون مرور را نگه می‌دارد (engine همین را می‌خواند). <span class="ltr">review-plan.md</span> کوتاه می‌شود: «فقط‌خواندنی، check-plan را دنبال کن، با VERDICT تمام کن».</td><td>هر قانون در یک جا.</td></tr>
+<tr><td>D8</td><td>مانیفست: فایل تست یا استایل کنار فایل‌های فهرست مجاز است و در گزارش فاز نام برده می‌شود. کد اصلی تازه، config و migration همچنان BLOCKED. مرورگر فایل تستِ جاافتاده را blocker نمی‌گیرد.</td><td>در 0163 هشت فایل بیرون از فهرست بی‌مشکل تغییر کرد.</td></tr>
+<tr><td>D9</td><td>دستور تازه: <span class="ltr">run.ps1 new -PlanFile &lt;plan.md&gt; -ReviewedBy "&lt;model&gt;" -ReviewFile &lt;review.md&gt;</span>. فایل باید <span class="ltr">VERDICT: PASS</span> داشته باشد و خانوادهٔ مدل با پلنر فرق کند. ران در AwaitingApproval ثبت می‌شود و در داشبورد هم دیده می‌شود.</td><td>مرور دستی بعد از تمام شدن، از approve با ارکستر ادامه پیدا کند.</td></tr>
+<tr><td>D10</td><td>دو پرامپت دستی تازه: <span class="ltr">implement-by-hand.md</span> (یک فاز، گیت‌ها، گزارش) و <span class="ltr">verify-by-hand.md</span> (گیت‌ها و مقایسهٔ diff با پلن).</td><td>ایجنت ارزان مهارت‌های Claude را نمی‌خواند؛ یک جملهٔ قابل‌کپی کافی است.</td></tr>
+<tr><td>D11</td><td>مهارت‌ها: <span class="ltr">orchestrate</span> بازنویسی (D3–D5، D8، ورود از مرور ثبت‌شده)؛ <span class="ltr">pick-plan</span> برای پلن Draft اول دو سؤال D2 را می‌پرسد؛ <span class="ltr">close-plan</span> پلنی را که هیچ رانی نداشته هم می‌بندد.</td><td>با قانون‌های تازه هم‌خوان شوند.</td></tr>
+<tr><td>D12</td><td>راهنما: <span class="ltr">.orchestra/GUIDE.md</span>، انگلیسی مثل بقیهٔ مستندات، با دو شماتیک (mermaid، که در GitHub هم دیده می‌شود)، جدول دستورها و «به ایجنت چه بگویم». فقط لینک می‌دهد، قانون تکرار نمی‌کند.</td><td>مخزن عمومی است و هر کسی باید فرایند را بفهمد.</td></tr>
+<tr><td>D13</td><td>هر فایل قانون، پرامپت و مهارت در <span class="ltr">engine/templates/project</span> هم عوض می‌شود. بعد از پیاده‌سازی یادآوری: setup برای همهٔ پروژه‌ها.</td><td>تغییر باید به همهٔ پروژه‌ها برسد.</td></tr>
+</table>
+
+<h2>به ایجنت چه بگویید</h2>
+<table>
+<tr><th>کار</th><th>جمله</th></tr>
+<tr><td>مرور دستی</td><td class="ltr">Read .orchestra/prompts/review-plan.md and review .orchestra/plans/NNNN-x/plan.md</td></tr>
+<tr><td>ثبت مرور و ادامه با ارکستر</td><td>«مرور تمام شد؛ ثبتش کن و ارکستر را اجرا کن» ← <span class="ltr">new … -ReviewedBy … -ReviewFile …</span> و بعد approve تا verify</td></tr>
+<tr><td>پیاده‌سازی دستی</td><td class="ltr">Read .orchestra/prompts/implement-by-hand.md and implement phase N of .orchestra/plans/NNNN-x/plan.md</td></tr>
+<tr><td>verify دستی</td><td class="ltr">Read .orchestra/prompts/verify-by-hand.md and verify .orchestra/plans/NNNN-x/plan.md</td></tr>
+<tr><td>همه‌چیز خودکار</td><td>«ارکستر را برای پلن NNNN اجرا کن»</td></tr>
+<tr><td>بستن</td><td>«پلن NNNN را ببند»</td></tr>
+</table>
+
+<h2>آنچه بعد از پیاده‌سازی تست می‌کنید</h2>
+<ol>
+<li>به یک ایجنت بگویید «پلن NNNN را مرور کن» ← فقط گزارش با خطوط <span class="ltr">FINDING [..]</span> و <span class="ltr">VERDICT:</span> می‌دهد و ارکستر را اجرا نمی‌کند.</li>
+<li>بعد از یک مرور PASS، <span class="ltr">run.ps1 revise &lt;id&gt; -PlanFile …</span> ← رد می‌شود و پیام می‌گوید nitها را در یادداشت approve بگذارید.</li>
+<li>یک فایل مرور با <span class="ltr">VERDICT: PASS</span> بسازید و <span class="ltr">new … -ReviewedBy … -ReviewFile …</span> ← ران در AwaitingApproval است و در داشبورد ردیف Review با همان مدل دیده می‌شود. با مدلی از خانوادهٔ پلنر ← رد می‌شود.</li>
+<li><span class="ltr">GUIDE.md</span> را در GitHub یا VS Code باز کنید ← دو شماتیک رسم شده‌اند و همهٔ لینک‌ها باز می‌شوند.</li>
+<li>«پلن‌ها» را بگویید و یک پلن Draft انتخاب کنید ← قبل از هر اجرایی دو سؤال D2 را می‌پرسد.</li>
+</ol>
+</main></body></html>

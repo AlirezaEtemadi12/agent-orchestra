@@ -912,7 +912,7 @@ function Get-RoleProtocol {
             [void]$sb.AppendLine('- Write each finding on its own line as: FINDING [blocker|should|nit] <plan section>: <finding> (<doc that proves it>) — FIX: <the smallest change to the plan that resolves it, one line>')
             [void]$sb.AppendLine('- FIX is a suggestion for the plan''s author, who decides. You still do not edit the plan.')
             [void]$sb.AppendLine('- Check the plan against the repo''s structure, not only against itself: open .ai/README.md and read the owning doc for every area the plan touches, cited or not (your role file). A plan that contradicts or skips one is a FINDING.')
-            [void]$sb.AppendLine('- PASS means no blocker and no should-fix finding remains; nits alone still PASS.')
+            [void]$sb.AppendLine('- PASS means no blocker and no should finding remains; nits alone still PASS.')
             $verdicts = 'PASS | FINDINGS | BLOCKED: <reason>'
         }
         'implementer' {

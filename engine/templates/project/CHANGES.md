@@ -48,3 +48,17 @@ Show the diff; do not commit.
    before implementing, add: "It is closed like any plan - [`skills/close-plan`](skills/close-plan/SKILL.md) step 3
    says how."
 2. Show the diff; do not commit.
+
+## 4 - lighter review and a manual route (Orchestra plan 0020, 2026-11-30)
+
+1. In `.orchestra/workflow.md`, replace gate 2 with the text of gate 2 in Orchestra's template `workflow.md`
+   (the plan is reviewed by another family; the planner asks "is the plan approved?" and "orchestrator or by
+   hand?"; "review the plan" is review only; "run the orchestrator" runs to verify; the manual route; findings
+   blocker/should/nit and VERDICT PASS/FINDINGS; a new round only after a fixed blocker or should). Keep the
+   project's Persian approval words as they are.
+2. In any project doc that still uses them, replace must-fix / should-fix / minor and blockers /
+   important / minor with blocker / should / nit (the plans TEMPLATE has no old words).
+3. Where a project doc says a file outside the manifest always blocks, add: a test or style file beside a listed
+   file may change and is named in the report.
+
+Show the diff; do not commit.

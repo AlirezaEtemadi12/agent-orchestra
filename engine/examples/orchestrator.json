@@ -83,7 +83,7 @@
             ]
         }
     },
-    "adapterTransport": "How the orchestrator talks to each agent. \"cli\": it runs `command` itself and reads the answer from stdout. \"inbox\": it writes the prompt to runs/<id>/inbox/<key>.md, stops with exit 3, and a human pastes one line into the agent; the agent writes runs/<id>/answers/<key>.md and the same run.ps1 command picks it up. An inbox hop is only allowed in plan-reviewer, readback and verifier. Missing transport: manual = inbox, every other adapter = cli.",
+    "adapterTransport": "How the orchestrator talks to each agent. \"cli\": it runs `command` itself and reads the answer from stdout. \"inbox\": it writes the prompt to runs/<id>/inbox/<key>.md, stops with exit 3, and a human pastes one line into the agent; the agent writes runs/<id>/answers/<key>.md and the same run.ps1 command picks it up. An inbox hop is allowed in every role but the planner. Missing transport: manual = inbox, every other adapter = cli.",
     "tiers": {
         "note": "What `free` and `paid` mean. maxConcurrent - how many hops of this pool may run at once, 0 = unlimited. minGapSec - the least time between the starts of two hops. rateLimitRetries / rateLimitBackoffSec - attempts and wait after a 429. whenBusy - wait for a free slot or take the next hop. queueWaitSec - how long `wait` waits before queue-timeout.",
         "free": {

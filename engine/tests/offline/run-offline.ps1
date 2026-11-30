@@ -2207,11 +2207,11 @@ try {
     $s0 = Get-State $ws 'T-RF-001'
     # the header says Sonnet; a conflicting flag (the conductor's own model) is a slip, fixed with a note
     $v2 = Write-Plan $ws 'plan-rf.v2.md' -PlannedBy 'Claude Sonnet 5.5 (planner seat), 2026-01-02'
-    $r1 = Run-Orch -Ws $ws -Argv @('revise', 'T-RF-001', '-PlanFile', $v2, '-PlanFamily', 'deepseek')
+    $r1 = Run-Orch -Ws $ws -Argv @('revise', 'T-RF-001', '-PlanFile', $v2, '-PlanFamily', 'deepseek', '-Force')
     $s1 = Get-State $ws 'T-RF-001'
     # no header, no flag: the previous family is kept
     $v3 = Write-Plan $ws 'plan-rf.v3.md' -PlannedBy ''
-    $r2 = Run-Orch -Ws $ws -Argv @('revise', 'T-RF-001', '-PlanFile', $v3)
+    $r2 = Run-Orch -Ws $ws -Argv @('revise', 'T-RF-001', '-PlanFile', $v3, '-Force')
     $s2 = Get-State $ws 'T-RF-001'
     Check 'T3' 'new takes the family from Planned by; a conflicting -PlanFamily is ignored with a note; a header-less revise keeps the previous' `
         ($s0.plan.family -eq 'claude-opus' -and $r1.Code -eq 0 -and $s1.plan.family -eq 'claude-sonnet' -and $r1.Out -match '-PlanFamily deepseek ignored' -and
@@ -2490,7 +2490,7 @@ try {
     $plan2 = Write-Plan $ws 'plan-t9b-v2.md'
     # revise to v2 WITHOUT a read-back, so readback.round (1) < approved.version (2): implement still continues
     # the read-back session, and the follow-up carries the plan diff v1 -> v2 (owner's rule, 2026-11-16).
-    [void](Run-Orch -Ws $ws -Argv @('revise', 'T9-002', '-PlanFile', $plan2, '-NoReadBack') -PromptDir $pd)
+    [void](Run-Orch -Ws $ws -Argv @('revise', 'T9-002', '-PlanFile', $plan2, '-NoReadBack', '-Force') -PromptDir $pd)
     $sb = Get-State $ws 'T9-002'
     $rbSid = [string]$sb.readback.session
     [void](Invoke-Approve $ws 'T9-002')
@@ -3157,7 +3157,7 @@ try {
     $p.version = 3
     ($p | ConvertTo-Json -Depth 12) | Set-Content -LiteralPath $profileFile -Encoding UTF8
     $plan2 = Write-Plan $ws 'plan-prof-v2.md'
-    $r2 = Run-Orch -Ws $ws -Argv @('revise', 'P-RUN-001', '-PlanFile', $plan2)
+    $r2 = Run-Orch -Ws $ws -Argv @('revise', 'P-RUN-001', '-PlanFile', $plan2, '-Force')
     $hash2 = if (Test-Path -LiteralPath $effFile) { (Get-FileHash -LiteralPath $effFile -Algorithm SHA256).Hash } else { '' }
     $oneLine = ($r2.Out -match 'profile default is v3 now; this run started on v2')
     Check 'P5' 'a run records its effective config once, and a newer profile prints one line' `
@@ -3545,6 +3545,94 @@ See [gone](../../gone.md).
         ("move=$($r.Code) close=$($r2.Code) out=$($r2.Out -replace "`n", ' | ')")
 }
 catch { Fail-Scenario 'T24' 'plans and the done/ folder' ("exception: " + $_.Exception.Message) }
+
+# ---------------------------------------------------------------- RV: lighter review (plan 0020)
+try {
+    # RV1/RV2: after a PASS review with nothing open, revise is refused unless -Force.
+    $ws = New-WorkSpace 'rv1'
+    $plan = Write-Plan $ws 'rv1-plan.md'
+    $r = Run-Orch -Ws $ws -Argv @('new', 'RV1-001', 'Ui', 'mock demo task', '-PlanFile', $plan, '-NoReadBack')
+    $v2 = Write-Plan $ws 'rv1-plan.v2.md'
+    $r = Run-Orch -Ws $ws -Argv @('revise', 'RV1-001', '-PlanFile', $v2)
+    $s = Get-State $ws 'RV1-001'
+    Check 'RV1' 'revise is refused after a PASS review with nothing open' `
+        ($r.Code -ne 0 -and $r.Out -match 'nothing is open on v1' -and $s.round -eq 1) `
+        ("code=$($r.Code) round=$($s.round) out=$($r.Out -replace "`n", ' | ')")
+
+    $r = Run-Orch -Ws $ws -Argv @('revise', 'RV1-001', '-PlanFile', $v2, '-Force')
+    $s = Get-State $ws 'RV1-001'
+    Check 'RV2' 'revise -Force records the new version anyway' `
+        ($r.Code -eq 0 -and $s.round -eq 2) `
+        ("code=$($r.Code) round=$($s.round)")
+
+    # RV3: open findings still allow a new round.
+    $ws = New-WorkSpace 'rv3'
+    $plan = Write-Plan $ws 'rv3-plan.md'
+    $r = Run-Orch -Ws $ws -Argv @('new', 'RV3-001', 'Ui', 'mock demo task', '-PlanFile', $plan) -Mode 'findings'
+    $v2 = Write-Plan $ws 'rv3-plan.v2.md'
+    $r = Run-Orch -Ws $ws -Argv @('revise', 'RV3-001', '-PlanFile', $v2)
+    $s = Get-State $ws 'RV3-001'
+    Check 'RV3' 'revise is allowed while the review has findings' `
+        ($r.Code -eq 0 -and $s.round -eq 2) `
+        ("code=$($r.Code) round=$($s.round)")
+
+    # RV4/RV5: an outside review is review v1 and waits for approve.
+    $ws = New-WorkSpace 'rv4'
+    $plan = Write-Plan $ws 'rv4-plan.md'
+    $review = Join-Path $ws 'review-pass.md'
+    Set-Content -LiteralPath $review -Encoding UTF8 -Value @'
+FINDING [nit] 1: a nit for the test - FIX: nothing.
+VERDICT: PASS
+'@
+    $r = Run-Orch -Ws $ws -Argv @('new', 'RV4-001', 'Ui', 'mock demo task', '-PlanFile', $plan, '-ReviewedBy', 'GPT-5.5', '-ReviewFile', $review)
+    $s = Get-State $ws 'RV4-001'
+    $artifact = Join-Path $ws 'runs\RV4-001\artifacts\plan.findings.v1.md'
+    Check 'RV4' 'an outside review is recorded as review v1, AwaitingApproval, no model called' `
+        ($r.Code -eq 0 -and $s.status -eq 'AwaitingApproval' -and $s.review.adapter -eq 'manual' -and $s.review.model -eq 'GPT-5.5' `
+            -and $s.review.verdict -eq 'PASS' -and $s.review.nits -eq 1 -and (Count-MockCalls $r.Log 'plan-reviewer' $false) -eq 0 `
+            -and (Test-Path -LiteralPath $artifact)) `
+        ("code=$($r.Code) status=$($s.status) review=$($s.review.adapter)/$($s.review.model)/$($s.review.verdict) nits=$($s.review.nits) calls=$(Count-MockCalls $r.Log 'plan-reviewer' $false)")
+
+    $ra = Invoke-Approve $ws 'RV4-001'
+    $r = Run-Orch -Ws $ws -Argv @('implement', 'RV4-001', '1')
+    $s = Get-State $ws 'RV4-001'
+    Check 'RV5' 'a recorded review goes on to approve and implement' `
+        ($ra.Code -eq 0 -and $r.Code -eq 0 -and $s.status -eq 'Implemented') `
+        ("approve=$($ra.Code) implement=$($r.Code) status=$($s.status)")
+
+    # RV6-RV9: the review is refused unless it is from another family and a PASS.
+    $ws = New-WorkSpace 'rv6'
+    $plan = Write-Plan $ws 'rv6-plan.md'
+    $review = Join-Path $ws 'review-pass.md'
+    Set-Content -LiteralPath $review -Encoding UTF8 -Value @'
+VERDICT: PASS
+'@
+    $r = Run-Orch -Ws $ws -Argv @('new', 'RV6-001', 'Ui', 'mock demo task', '-PlanFile', $plan, '-ReviewedBy', 'Claude Opus 5.5', '-ReviewFile', $review)
+    Check 'RV6' 'a review by the plan author family is refused before the run exists' `
+        ($r.Code -ne 0 -and $r.Out -match "the plan's own family" -and -not (Test-Path -LiteralPath (Join-Path $ws 'runs\RV6-001\task.json'))) `
+        ("code=$($r.Code) out=$($r.Out -replace "`n", ' | ')")
+
+    $reviewFindings = Join-Path $ws 'review-findings.md'
+    Set-Content -LiteralPath $reviewFindings -Encoding UTF8 -Value @'
+FINDING [should] 1: a should for the test - FIX: something.
+VERDICT: FINDINGS
+'@
+    $r = Run-Orch -Ws $ws -Argv @('new', 'RV7-001', 'Ui', 'mock demo task', '-PlanFile', $plan, '-ReviewedBy', 'GPT-5.5', '-ReviewFile', $reviewFindings)
+    Check 'RV7' 'a review with an open finding is refused' `
+        ($r.Code -ne 0 -and $r.Out -match 'must end with VERDICT: PASS' -and -not (Test-Path -LiteralPath (Join-Path $ws 'runs\RV7-001\task.json'))) `
+        ("code=$($r.Code) out=$($r.Out -replace "`n", ' | ')")
+
+    $r = Run-Orch -Ws $ws -Argv @('new', 'RV8-001', 'Ui', 'mock demo task', '-PlanFile', $plan, '-ReviewedBy', 'someone', '-ReviewFile', $review)
+    Check 'RV8' 'an unknown reviewer model is refused' `
+        ($r.Code -ne 0 -and $r.Out -match 'names no known model') `
+        ("code=$($r.Code) out=$($r.Out -replace "`n", ' | ')")
+
+    $r = Run-Orch -Ws $ws -Argv @('new', 'RV9-001', 'Ui', 'mock demo task', '-PlanFile', $plan, '-ReviewFile', $review)
+    Check 'RV9' 'a review file without its model is refused' `
+        ($r.Code -ne 0 -and $r.Out -match 'go together') `
+        ("code=$($r.Code) out=$($r.Out -replace "`n", ' | ')")
+}
+catch { Fail-Scenario 'RV' 'lighter review' ("exception: " + $_.Exception.Message) }
 
 # ---------------------------------------------------------------- report
 Write-Host ''

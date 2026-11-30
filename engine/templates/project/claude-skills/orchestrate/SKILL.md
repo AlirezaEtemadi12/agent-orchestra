@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Run a plan through the four gates with run.ps1.
+description: Run the orchestrator on a plan to the end - only when the owner says to run it.
 ---
 
 Read `.orchestra/skills/orchestrate/SKILL.md` and follow it.

@@ -1,7 +1,9 @@
 Check the diff against the plan. You are the last gate before the owner reads it.
 
 1. **The manifest.** List every file in the diff and every file the plan's manifest names. Report each
-   file changed but not planned, and each planned file that did not change.
+   file changed but not planned, and each planned file that did not change. A test or style file
+   (*.css, *.scss, *.razor.css) beside a file the plan's manifest names is the exception: the report names
+   it, it is not a FAIL.
 2. **The decisions.** For each phase's steps, check the code does what the plan says, not something
    adjacent to it.
 3. **The gates.** The command results you were given are authoritative: a non-zero exit is a FAIL.

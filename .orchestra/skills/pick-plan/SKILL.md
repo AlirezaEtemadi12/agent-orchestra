@@ -15,7 +15,8 @@ Triggers: "plans", «پلن‌ها», "pick a plan", "what's open".
 
    | State | What to do |
    |---|---|
-   | no run, plan `Draft` | `run.ps1 new -PlanFile <folder>/plan.md` |
+   | no run, plan `Draft` | ask "Is the plan approved? Orchestrator or by hand?" and wait. Orchestrator → `skills/orchestrate/SKILL.md` step 1. By hand → give the line from [`../../prompts/review-plan.md`](../../prompts/review-plan.md) to paste into another model, and stop |
+   | no run, plan `Approved` (done by hand) | ask "Record the review and run the orchestrator, or implement by hand?"; the first → `skills/orchestrate/SKILL.md` step 1(b); the second → the line from [`../../prompts/implement-by-hand.md`](../../prompts/implement-by-hand.md) |
    | `Planning` / `Reviewing` | `run.ps1 status <id>` and wait |
    | `NeedsInput` | show the question |
    | `AwaitingApproval` | go on as `skills/orchestrate/SKILL.md` steps 2-5 say |
@@ -25,7 +26,8 @@ Triggers: "plans", «پلن‌ها», "pick a plan", "what's open".
    | `Verified` | say "close the plan" |
    | `merged, not closed` | say "close the plan NNNN" (close-plan skips the merge) |
 
-4. **Go on, never close.** Once the owner picks, the run continues as `skills/orchestrate/SKILL.md` says. This
+4. **Go on, never close.** Once the owner picks, the run continues as `skills/orchestrate/SKILL.md` says (after
+   the two questions above, for a plan without a run). This
    skill never commits, merges or pushes. Every command it runs and every argument is in `run.ps1 help`.
 
 ## This repository

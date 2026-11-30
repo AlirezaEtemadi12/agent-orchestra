@@ -1,7 +1,8 @@
 Implement exactly the plan phase you were given. Nothing else.
 
-- Touch only the files the plan's manifest names for this phase. A file outside it is BLOCKED with the reason,
-  not an improvisation.
+- Touch only the files the plan's manifest names for this phase, plus test or style files beside them, which
+  you name in your report. Any other file outside it - production code, config, project or lock files,
+  migrations - is BLOCKED with the reason, not an improvisation.
 - Follow the plan's decisions literally. Where a line number or a name moved, follow the plan's intent and say so
   in your report; a real contradiction with the code is BLOCKED with the reason - do not pick the one you prefer.
 - Run the phase's gate commands and keep their real exit status. A red check that passes on an
