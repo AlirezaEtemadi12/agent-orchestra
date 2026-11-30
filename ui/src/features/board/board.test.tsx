@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { BoardCardView, BoardLanes } from './components/board';
@@ -150,6 +150,25 @@ describe('the runs board', () => {
 
     expect(screen.getByText('Done by hand')).toBeInTheDocument();
     expect(screen.queryByText('Verified')).not.toBeInTheDocument();
+  });
+
+  it('says a closed card is closed, inside its status badge', () => {
+    const { container } = withProviders(<BoardCardView card={card({ status: 'Closed' })} lane="done" />);
+    const badge = container.querySelector('[data-slot="badge"]');
+
+    expect(badge).not.toBeNull();
+    expect(within(badge as HTMLElement).getByText('Closed')).toBeInTheDocument();
+  });
+
+  it('says a closed card is closed in Persian, inside its status badge', () => {
+    const { container } = withProviders(
+      <BoardCardView card={card({ status: 'Closed' })} lane="done" />,
+      'fa',
+    );
+    const badge = container.querySelector('[data-slot="badge"]');
+
+    expect(badge).not.toBeNull();
+    expect(within(badge as HTMLElement).getByText(boardFa.status.Closed)).toBeInTheDocument();
   });
 
   it('says so when no run reported in a day', () => {

@@ -80,8 +80,18 @@ public static class TaskJsonReader
         {
             foreach (var entry in history.EnumerateArray())
             {
-                var name = Text(entry, "stage") ?? Text(entry, "type");
-                var stage = Stage(entry, JsonFields.Stage(name), Number(Property(entry, "phase")), clock);
+                // Plan 0021 D2: the engine writes { at, event, data }; the old flat shape is read too.
+                var name = Text(entry, "event") ?? Text(entry, "stage") ?? Text(entry, "type");
+                var kind = JsonFields.Stage(name);
+
+                if (kind is null)
+                {
+                    continue;
+                }
+
+                var data = Property(entry, "data");
+                JsonElement? source = data is { ValueKind: JsonValueKind.Object } ? data : entry;
+                var stage = Stage(source, kind.Value, Number(Property(source, "phase")), clock, Property(entry, "at"));
 
                 if (stage is not null)
                 {
@@ -98,23 +108,30 @@ public static class TaskJsonReader
         return Utc(text, clock);
     }
 
-    private static StageSnapshot? Stage(JsonElement? element, StageKind kind, int? phase, SourceClock clock)
+    private static StageSnapshot? Stage(
+        JsonElement? element,
+        StageKind kind,
+        int? phase,
+        SourceClock clock,
+        JsonElement? atElement = null)
     {
         if (element is not { ValueKind: JsonValueKind.Object })
         {
             return null;
         }
 
+        // Plan 0021 D5: an empty text or a verdict word is no model, so no row carries Model == "".
         var (adapter, model) = ModelName.Split(Text(element, "model"));
-        var at = Utc(Property(element, "at"), clock);
+        var hasModel = model.Length > 0 && !ModelName.IsVerdictWord(model);
+        var at = Utc(atElement ?? Property(element, "at"), clock);
 
         return new StageSnapshot
         {
             Stage = kind,
             Round = Number(Property(element, "round")),
             Phase = phase,
-            Adapter = adapter,
-            Model = model,
+            Adapter = hasModel ? adapter : null,
+            Model = hasModel ? model : null,
             Verdict = Text(element, "verdict"),
             Blockers = Number(Property(element, "blockers") ?? Property(element, "blocker")),
             Should = Number(Property(element, "should")),

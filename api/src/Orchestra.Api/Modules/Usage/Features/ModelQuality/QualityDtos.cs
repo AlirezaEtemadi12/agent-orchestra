@@ -8,7 +8,8 @@ public sealed record ReviewerQualityDto(
     double? FindingsShare,
     long FinalBlockers,
     long FinalShould,
-    long FinalNits);
+    long FinalNits,
+    IReadOnlyList<string> Routes);
 
 public sealed record ReadBackQualityDto(
     string Model,
@@ -16,7 +17,8 @@ public sealed record ReadBackQualityDto(
     double? FinalFindingsShare,
     long FinalBlockers,
     long FinalShould,
-    long FinalNits);
+    long FinalNits,
+    IReadOnlyList<string> Routes);
 
 public sealed record ImplementerQualityDto(
     string Model,
@@ -26,11 +28,22 @@ public sealed record ImplementerQualityDto(
     long OutsidePlan,
     long Violations,
     long VerifyRuns,
-    double? VerifyFailRate);
+    double? VerifyFailRate,
+    IReadOnlyList<string> Routes);
 
-public sealed record StageTimeDto(string Stage, string Model, long Runs, double? AvgSeconds);
+public sealed record StageTimeDto(
+    string Stage,
+    string Model,
+    long Runs,
+    double? AvgSeconds,
+    IReadOnlyList<string> Routes);
 
-public sealed record CacheQualityDto(string Model, long Input, long CacheRead, double? HitRate);
+public sealed record CacheQualityDto(
+    string Model,
+    long Input,
+    long CacheRead,
+    double? HitRate,
+    IReadOnlyList<string> Routes);
 
 public sealed record ModelQualityDto(
     IReadOnlyList<ReviewerQualityDto> Reviewers,

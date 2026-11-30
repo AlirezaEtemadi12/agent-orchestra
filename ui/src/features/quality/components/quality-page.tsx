@@ -15,6 +15,23 @@ import { useQuality } from '../queries';
 
 const COUNT = (value: number): string => String(value);
 
+/// Plan 0021 D9: the name the models are compared by, with the routes it came by underneath in small
+/// muted text. One route equal to the name has nothing to add, so no line is drawn.
+function ModelCell({ model, routes, prefix }: { model: string; routes: string[]; prefix?: string }) {
+  const line = routes.length === 1 && routes[0] === model ? null : routes.join(' · ');
+
+  return (
+    <TableCell data-ltr>
+      <div>{prefix ? `${prefix} · ${model}` : model}</div>
+      {line ? (
+        <div className="text-xs text-muted-foreground" data-ltr>
+          {line}
+        </div>
+      ) : null}
+    </TableCell>
+  );
+}
+
 export function QualityPage() {
   const t = useTranslations('quality');
   const common = useTranslations('common');
@@ -73,7 +90,7 @@ export function QualityPage() {
               <TableBody>
                 {data.reviewers.map((row) => (
                   <TableRow key={row.model}>
-                    <TableCell data-ltr>{row.model}</TableCell>
+                    <ModelCell model={row.model} routes={row.routes} />
                     <TableCell data-ltr>{row.runs}</TableCell>
                     <TableCell data-ltr>{row.avgRounds?.toFixed(1) ?? '—'}</TableCell>
                     <TableCell>
@@ -111,7 +128,7 @@ export function QualityPage() {
               <TableBody>
                 {data.readBacks.map((row) => (
                   <TableRow key={row.model}>
-                    <TableCell data-ltr>{row.model}</TableCell>
+                    <ModelCell model={row.model} routes={row.routes} />
                     <TableCell data-ltr>{row.runs}</TableCell>
                     <TableCell>
                       <PercentText value={row.finalFindingsShare} />
@@ -148,7 +165,7 @@ export function QualityPage() {
               <TableBody>
                 {data.implementers.map((row) => (
                   <TableRow key={row.model}>
-                    <TableCell data-ltr>{row.model}</TableCell>
+                    <ModelCell model={row.model} routes={row.routes} />
                     <TableCell data-ltr>{row.phases}</TableCell>
                     <TableCell data-ltr>{row.needInput}</TableCell>
                     <TableCell data-ltr>{row.changedAvg?.toFixed(1) ?? '—'}</TableCell>
@@ -182,7 +199,7 @@ export function QualityPage() {
               <TableBody>
                 {data.stageTimes.map((row) => (
                   <TableRow key={`${row.stage}.${row.model}`}>
-                    <TableCell data-ltr>{`${row.stage} · ${row.model}`}</TableCell>
+                    <ModelCell model={row.model} routes={row.routes} prefix={row.stage} />
                     <TableCell data-ltr>{row.runs}</TableCell>
                     <TableCell>
                       <DurationText seconds={row.avgSeconds} />
@@ -212,7 +229,7 @@ export function QualityPage() {
               <TableBody>
                 {data.cache.map((row) => (
                   <TableRow key={row.model}>
-                    <TableCell data-ltr>{row.model}</TableCell>
+                    <ModelCell model={row.model} routes={row.routes} />
                     <TableCell>
                       <TokensText value={row.cacheRead} />
                     </TableCell>

@@ -265,6 +265,137 @@ public sealed class DashboardTests : IDisposable
         quality.Reviewers.Should().OnlyContain(row => row.Runs > 0);
     }
 
+    [Fact]
+    public async Task Quality_groups_one_model_by_its_base_name_with_every_route()
+    {
+        SeedRun("quality", "T-Q-001", Review("opencode-go/x"));
+        SeedRun("quality", "T-Q-002", Review("opencode/x-free"));
+
+        var quality = await new ModelQualityHandler(_database).HandleAsync("quality", CancellationToken.None);
+
+        var row = quality.Reviewers.Should().ContainSingle().Subject;
+
+        row.Model.Should().Be("x");
+        row.Runs.Should().Be(2);
+        row.Routes.Should().Equal("opencode-go/x", "opencode/x-free");
+    }
+
+    [Fact]
+    public async Task An_implementer_is_credited_with_the_verify_rows_of_its_run()
+    {
+        SeedRun(
+            "quality",
+            "T-Q-010",
+            Implement("coder"),
+            Verify("checker", "FAIL"),
+            Verify("checker", "PASS"));
+
+        var quality = await new ModelQualityHandler(_database).HandleAsync("quality", CancellationToken.None);
+
+        var row = quality.Implementers.Should().ContainSingle().Subject;
+
+        row.Model.Should().Be("coder");
+        row.Phases.Should().Be(1);
+        row.VerifyRuns.Should().Be(2);
+        row.VerifyFailRate.Should().Be(0.5);
+        quality.Implementers.Should().NotContain(item => item.Model == "checker");
+    }
+
+    [Fact]
+    public async Task The_findings_share_counts_the_final_round_too()
+    {
+        SeedRun(
+            "quality",
+            "T-Q-020",
+            Review("reviewer", "FINDINGS", isFinal: false, round: 1),
+            Review("reviewer", "PASS", isFinal: true, round: 2));
+
+        var quality = await new ModelQualityHandler(_database).HandleAsync("quality", CancellationToken.None);
+
+        quality.Reviewers.Should().ContainSingle().Which.FindingsShare.Should().Be(0.5);
+    }
+
+    [Fact]
+    public async Task A_review_row_without_a_model_makes_no_quality_row()
+    {
+        SeedRun("quality", "T-Q-030", Review(null));
+
+        var quality = await new ModelQualityHandler(_database).HandleAsync("quality", CancellationToken.None);
+
+        quality.Reviewers.Should().BeEmpty();
+    }
+
+    private static StageResultEntity Review(string? model, string verdict = "PASS", bool isFinal = true, int round = 1)
+    {
+        return new StageResultEntity
+        {
+            Id = Guid.NewGuid(),
+            Stage = StageKind.Review,
+            Round = round,
+            Model = model,
+            Verdict = verdict,
+            IsFinal = isFinal,
+            At = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+        };
+    }
+
+    private static StageResultEntity Implement(string? model)
+    {
+        return new StageResultEntity
+        {
+            Id = Guid.NewGuid(),
+            Stage = StageKind.Implement,
+            Phase = 1,
+            Model = model,
+            Verdict = "PASS",
+            IsFinal = true,
+            At = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+        };
+    }
+
+    private static StageResultEntity Verify(string? model, string verdict)
+    {
+        return new StageResultEntity
+        {
+            Id = Guid.NewGuid(),
+            Stage = StageKind.Verify,
+            Model = model,
+            Verdict = verdict,
+            IsFinal = true,
+            At = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+        };
+    }
+
+    private RunEntity SeedRun(string projectId, string taskId, params StageResultEntity[] stages)
+    {
+        if (_database.Projects.Find(projectId) is null)
+        {
+            _database.Projects.Add(new ProjectEntity { Id = projectId, Name = projectId, RunsPath = $"{projectId}/runs" });
+        }
+
+        var run = new RunEntity
+        {
+            Id = Guid.NewGuid(),
+            ProjectId = projectId,
+            RunKey = $"{taskId}.1",
+            TaskId = taskId,
+            Status = "Verified",
+            CreatedAt = new DateTime(2026, 11, 24, 8, 0, 0, DateTimeKind.Utc),
+            UpdatedAt = new DateTime(2026, 11, 24, 9, 0, 0, DateTimeKind.Utc),
+        };
+
+        foreach (var stage in stages)
+        {
+            stage.RunId = run.Id;
+            run.Stages.Add(stage);
+        }
+
+        _database.Runs.Add(run);
+        _database.SaveChanges();
+
+        return run;
+    }
+
     private static void Copy(string source, string target)
     {
         Directory.CreateDirectory(target);

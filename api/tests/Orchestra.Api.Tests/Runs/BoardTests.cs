@@ -237,9 +237,32 @@ public sealed class BoardTests : IDisposable
         var board = await BoardAsync();
 
         var card = board.Lanes.Done.Should().ContainSingle().Subject;
-        card.Status.Should().Be("AwaitingApproval");
+        // Plan 0021 D15: a closed run never shows a status that reads open.
+        card.Status.Should().Be("Closed");
         card.WaitingFor.Should().BeNull();
         board.Lanes.NeedsYou.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_closed_card_whose_close_event_says_Planning_reads_Closed()
+    {
+        _fixture.AddEvent(EventKinds.RunCreated, Data(("status", "Planning")), _fixture.Now.AddHours(-2));
+        _fixture.AddEvent(EventKinds.RunClosed, Data(("status", "Planning")), _fixture.Now.AddHours(-1), seq: 2);
+
+        var card = (await BoardAsync()).Lanes.Done.Should().ContainSingle().Subject;
+
+        card.Status.Should().Be("Closed");
+    }
+
+    [Fact]
+    public async Task A_closed_card_that_says_DoneByHand_keeps_it()
+    {
+        _fixture.AddEvent(EventKinds.RunCreated, Data(("status", "Approved")), _fixture.Now.AddHours(-2));
+        _fixture.AddEvent(EventKinds.RunClosed, Data(("status", "DoneByHand")), _fixture.Now.AddHours(-1), seq: 2);
+
+        var card = (await BoardAsync()).Lanes.Done.Should().ContainSingle().Subject;
+
+        card.Status.Should().Be("DoneByHand");
     }
 
     [Fact]

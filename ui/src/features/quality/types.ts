@@ -7,6 +7,7 @@ export type ReviewerQuality = {
   finalBlockers: number;
   finalShould: number;
   finalNits: number;
+  routes: string[];
 };
 
 export type ReadBackQuality = {
@@ -16,6 +17,7 @@ export type ReadBackQuality = {
   finalBlockers: number;
   finalShould: number;
   finalNits: number;
+  routes: string[];
 };
 
 export type ImplementerQuality = {
@@ -27,6 +29,7 @@ export type ImplementerQuality = {
   violations: number;
   verifyRuns: number;
   verifyFailRate: number | null;
+  routes: string[];
 };
 
 export type StageTime = {
@@ -34,6 +37,7 @@ export type StageTime = {
   model: string;
   runs: number;
   avgSeconds: number | null;
+  routes: string[];
 };
 
 export type CacheQuality = {
@@ -41,6 +45,7 @@ export type CacheQuality = {
   input: number;
   cacheRead: number;
   hitRate: number | null;
+  routes: string[];
 };
 
 export type ModelQuality = {

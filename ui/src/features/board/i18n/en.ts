@@ -24,6 +24,7 @@ export const boardEn = {
     "DoneByHand": "Done by hand",
     "VerifyFailed": "Failed",
     "Violation": "Failed",
+    "Closed": "Closed",
     "interrupted": "Interrupted"
   },
   "activity": {

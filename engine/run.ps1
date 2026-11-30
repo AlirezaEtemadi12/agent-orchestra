@@ -2072,12 +2072,12 @@ function Cmd-Implement {
         $iv = Get-Verdict $impl.Result.Stdout
         $ik = if ($iv) { $iv.Kind } else { 'NONE' }
 
-        $phaseRec = [pscustomobject]@{ phase = $Phase; adapter = $impl.Adapter; model = "$($impl.Adapter):$($impl.Model)"; family = $impl.Family; verdict = $ik; message = $(if ($iv) { $iv.Message } else { '' }); changed = $changed; outsidePlan = $outside; violations = $violations; at = (Get-Date).ToString('s') }
+        $phaseRec = [pscustomobject]@{ phase = [int]$Phase; adapter = $impl.Adapter; model = "$($impl.Adapter):$($impl.Model)"; family = $impl.Family; verdict = $ik; message = $(if ($iv) { $iv.Message } else { '' }); changed = $changed; outsidePlan = $outside; violations = $violations; at = (Get-Date).ToString('s') }
         Add-SessionUse -State $state -SessionId $impl.SessionId -Adapter $impl.Adapter -Model $impl.Model -Role 'implementer'
         Set-Prop $state 'implementSession' $impl.SessionId
         Set-Prop $state 'implement' $phaseRec
         Set-Prop $state 'phases' (@($state.phases | Where-Object { $_ }) + $phaseRec)
-        Add-History -Ctx $Ctx -State $state -Event 'implement' -Data @{ phase = $Phase; verdict = $ik; violations = $violations.Count }
+        Add-History -Ctx $Ctx -State $state -Event 'implement' -Data @{ phase = [int]$Phase; verdict = $ik; model = "$($impl.Adapter):$($impl.Model)"; violations = $violations.Count }
         $status = if ($violations.Count) { 'Violation' } else { 'Implemented' }
         Set-Prop $state 'status' $status
         # D8: the plan file says Running from the first implement on.
@@ -2211,7 +2211,7 @@ function Cmd-Verify {
         Add-SessionUse -State $state -SessionId $v.SessionId -Adapter $v.Adapter -Model $v.Model -Role 'verifier'
         Set-Prop $state 'verifySession' $v.SessionId
         Set-Prop $state 'verify' ([pscustomobject]@{ adapter = $v.Adapter; model = $v.Model; modelVerdict = $vk; verdict = $final; gates = $gatesSummary; at = (Get-Date).ToString('s') })
-        Add-History -Ctx $Ctx -State $state -Event 'verify' -Data @{ verdict = $final; model = $vk; gates = $gatesSummary }
+        Add-History -Ctx $Ctx -State $state -Event 'verify' -Data @{ verdict = $final; model = "$($v.Adapter):$($v.Model)"; gates = $gatesSummary }
         $status = if ($state.status -eq 'Violation') { 'Violation' } elseif ($final -eq 'PASS') { 'Verified' } else { 'VerifyFailed' }
         Set-Prop $state 'status' $status
         Save-TaskState -Ctx $Ctx -TaskId $TaskId -State $state

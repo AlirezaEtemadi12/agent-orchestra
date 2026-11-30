@@ -72,6 +72,60 @@ public sealed class TaskJsonReaderTests
         task.PlanTitle.Should().Be("Nothing yet");
     }
 
+    private static TaskSnapshot ReadRealShape()
+    {
+        return TaskJsonReader
+            .Read(FixtureFiles.Text("task.real-shape.json"), "task.real-shape.json", Clock)
+            .Snapshot!;
+    }
+
+    [Fact]
+    public void The_engine_history_reads_event_and_data_and_skips_other_events()
+    {
+        var task = ReadRealShape();
+
+        task.History.Should().HaveCount(4);
+        task.History.Select(row => row.Stage).Should().Equal(
+            StageKind.Review,
+            StageKind.Review,
+            StageKind.Implement,
+            StageKind.Verify);
+
+        task.History[0].Round.Should().Be(1);
+        task.History[0].Verdict.Should().Be("FINDINGS");
+        task.History[0].Adapter.Should().Be("opencode");
+        task.History[0].Model.Should().Be("opencode-go/demo-reviewer");
+
+        task.History[1].Round.Should().Be(2);
+        task.History[1].Verdict.Should().Be("PASS");
+
+        task.History[2].Phase.Should().Be(1);
+        task.History[2].Verdict.Should().Be("PASS");
+        task.History[2].Model.Should().Be("opencode-go/demo-coder");
+    }
+
+    [Fact]
+    public void A_verdict_word_in_the_model_field_is_no_model()
+    {
+        var verify = ReadRealShape().History.Single(row => row.Stage == StageKind.Verify);
+
+        verify.Model.Should().BeNull();
+        verify.Adapter.Should().BeNull();
+        verify.Verdict.Should().Be("PASS");
+    }
+
+    [Fact]
+    public void A_phase_record_reads_its_text_phase_and_counts_its_file_lists()
+    {
+        var phase = ReadRealShape().Phases.Should().ContainSingle().Subject;
+
+        phase.Phase.Should().Be(1);
+        phase.Changed.Should().Be(3);
+        phase.OutsidePlan.Should().Be(1);
+        phase.Violations.Should().Be(0);
+        phase.Model.Should().Be("opencode-go/demo-coder");
+    }
+
     [Fact]
     public void Bad_json_is_one_error_naming_the_file()
     {

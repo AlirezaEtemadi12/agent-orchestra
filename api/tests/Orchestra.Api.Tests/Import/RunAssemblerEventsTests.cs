@@ -7,6 +7,7 @@ using Orchestra.Api.Common;
 using Orchestra.Api.Data;
 using Orchestra.Api.Modules.Events;
 using Orchestra.Api.Modules.Import;
+using Orchestra.Api.Modules.Import.Ledger;
 using Orchestra.Api.Modules.Import.Tasks;
 using Orchestra.Api.Modules.Runs.Entities;
 using Orchestra.Api.Tests.Fixtures;
@@ -119,7 +120,9 @@ public sealed class RunAssemblerEventsTests : IDisposable
 
         stage.Blockers.Should().Be(7);
         stage.Should.Should().Be(4);
-        stage.IsFinal.Should().BeFalse();
+
+        // Plan 0021 D7: the task row folds into the event row, so the attempt is the final row.
+        stage.IsFinal.Should().BeTrue();
     }
 
     [Fact]
@@ -363,6 +366,194 @@ public sealed class RunAssemblerEventsTests : IDisposable
         runs.Should().ContainSingle().Which.CreatedAt.Should().Be(At.AddHours(-2));
     }
 
+    [Fact]
+    public void The_0169_shape_folds_the_close_block_into_the_last_verify_event()
+    {
+        var local = new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Unspecified);
+        var blockAt = Clock.ToUtc(local);
+
+        var blocks = new[]
+        {
+            CloseBlock("T-VF-169", local, "plan-0169-verify", new StageRow
+            {
+                Stage = StageKind.Verify,
+                Verdict = "PASS",
+                Adapter = "opencode",
+                Model = "opencode-go/ledger-checker",
+                GatesGreen = true,
+            }),
+        };
+
+        var runs = RunAssembler.Build(
+            "demo",
+            blocks,
+            [],
+            [],
+            [
+                Event(EventKinds.History, new() { ["event"] = "verify", ["verdict"] = "FAIL", ["model"] = "FAIL", ["gates"] = false }, At, "T-VF-169", "plan-0169-verify", 1),
+                Event(EventKinds.History, new() { ["event"] = "verify", ["verdict"] = "FAIL", ["model"] = "FAIL", ["gates"] = false }, At.AddMinutes(1), "T-VF-169", "plan-0169-verify", 2),
+                Event(EventKinds.History, new() { ["event"] = "verify", ["verdict"] = "PASS", ["model"] = "PASS", ["gates"] = true }, At.AddMinutes(2), "T-VF-169", "plan-0169-verify", 3),
+            ],
+            Clock);
+
+        var run = runs.Should().ContainSingle().Subject;
+        run.Stages.Should().HaveCount(3);
+        run.Stages.Count(row => row.IsFinal).Should().Be(1);
+
+        var last = run.Stages.Single(row => row.IsFinal);
+        last.At.Should().Be(At.AddMinutes(2));
+        last.Model.Should().Be("opencode-go/ledger-checker");
+        last.Verdict.Should().Be("PASS");
+        run.Stages.Where(row => row != last).Should().OnlyContain(row => !row.IsFinal);
+
+        blockAt.Should().BeAfter(At.AddMinutes(2));
+    }
+
+    [Fact]
+    public void A_ledger_phase_line_and_an_implement_event_without_a_model_make_one_row()
+    {
+        var local = new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Unspecified);
+
+        var blocks = new[]
+        {
+            CloseBlock("T-IM-001", local, "plan-0111-implement", new StageRow
+            {
+                Stage = StageKind.Implement,
+                Phase = 1,
+                Verdict = "PASS",
+                Adapter = "opencode",
+                Model = "opencode-go/ledger-coder",
+                Changed = 4,
+                OutsidePlan = 0,
+                Violations = 0,
+            }),
+        };
+
+        var runs = RunAssembler.Build(
+            "demo",
+            blocks,
+            [],
+            [],
+            [Event(EventKinds.History, new() { ["event"] = "implement", ["phase"] = 1, ["verdict"] = "PASS" }, At, "T-IM-001", "plan-0111-implement")],
+            Clock);
+
+        var row = runs.Should().ContainSingle().Subject.Stages.Should().ContainSingle().Subject;
+
+        row.IsFinal.Should().BeTrue();
+        row.At.Should().Be(At);
+        row.Model.Should().Be("opencode-go/ledger-coder");
+        row.Changed.Should().Be(4);
+        row.Phase.Should().Be(1);
+    }
+
+    [Fact]
+    public void A_live_phase_and_its_event_make_one_row_with_the_task_model_and_the_event_counts()
+    {
+        var task = new TaskSnapshot
+        {
+            File = "T-LV-001/task.json",
+            TaskId = "T-LV-001",
+            Repo = "Api",
+            Status = "Implemented",
+            Branch = "plan-0112-live",
+            CreatedAt = At.AddHours(-2),
+        };
+
+        task.History.Add(new StageSnapshot
+        {
+            Stage = StageKind.Implement,
+            Phase = 1,
+            Verdict = "PASS",
+            Model = "opencode-go/demo-coder",
+            Changed = 2,
+            At = At.AddHours(-1),
+        });
+
+        var runs = RunAssembler.Build(
+            "demo",
+            [],
+            [task],
+            [],
+            [
+                Event(EventKinds.History, new()
+                {
+                    ["event"] = "implement",
+                    ["phase"] = 1,
+                    ["verdict"] = "PASS",
+                    ["changed"] = new[] { "src/a.cs", "src/b.cs", "src/c.cs" },
+                    ["outsidePlan"] = new[] { "src/x.cs" },
+                }, At, "T-LV-001", "plan-0112-live"),
+            ],
+            Clock);
+
+        var row = runs.Should().ContainSingle().Subject.Stages.Should().ContainSingle().Subject;
+
+        row.IsFinal.Should().BeTrue();
+        row.At.Should().Be(At);
+        row.Model.Should().Be("opencode-go/demo-coder");
+        row.Changed.Should().Be(3);
+        row.OutsidePlan.Should().Be(1);
+    }
+
+    [Fact]
+    public void Two_review_events_and_a_ledger_line_for_the_second_round_make_two_rows()
+    {
+        var local = new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Unspecified);
+
+        var blocks = new[]
+        {
+            CloseBlock("T-RV-002", local, "plan-0113-review", new StageRow
+            {
+                Stage = StageKind.Review,
+                Round = 2,
+                Verdict = "PASS",
+                Adapter = "opencode",
+                Model = "opencode-go/ledger-reviewer",
+                Blockers = 0,
+                Should = 0,
+                Nits = 0,
+            }),
+        };
+
+        var runs = RunAssembler.Build(
+            "demo",
+            blocks,
+            [],
+            [],
+            [
+                Event(EventKinds.History, new() { ["event"] = "review", ["round"] = 1, ["verdict"] = "FINDINGS", ["blockers"] = 1 }, At, "T-RV-002", "plan-0113-review", 1),
+                Event(EventKinds.History, new() { ["event"] = "review", ["round"] = 2, ["verdict"] = "PASS", ["blockers"] = 0 }, At.AddMinutes(5), "T-RV-002", "plan-0113-review", 2),
+            ],
+            Clock);
+
+        var run = runs.Should().ContainSingle().Subject;
+
+        run.Stages.Should().HaveCount(2);
+        run.Stages.Single(row => row.Round == 1).IsFinal.Should().BeFalse();
+
+        var second = run.Stages.Single(row => row.Round == 2);
+        second.IsFinal.Should().BeTrue();
+        second.At.Should().Be(At.AddMinutes(5));
+    }
+
+    [Fact]
+    public void An_old_verify_event_whose_model_is_the_verdict_has_no_model()
+    {
+        var runs = RunAssembler.Build(
+            "demo",
+            [],
+            [],
+            [],
+            [Event(EventKinds.History, new() { ["event"] = "verify", ["verdict"] = "PASS", ["model"] = "FAIL" }, At, "T-VF-002", "plan-0114-verdict")],
+            Clock);
+
+        var row = runs.Should().ContainSingle().Subject.Stages.Should().ContainSingle().Subject;
+
+        row.Model.Should().BeNull();
+        row.Adapter.Should().BeNull();
+        row.Verdict.Should().Be("PASS");
+    }
+
     private static RunEventEntity Event(
         string kind,
         Dictionary<string, object?> data,
@@ -383,5 +574,23 @@ public sealed class RunAssemblerEventsTests : IDisposable
             DataJson = JsonSerializer.Serialize(data),
             ReceivedAt = at ?? At,
         };
+    }
+
+    private static LedgerBlock CloseBlock(string taskId, DateTime local, string branch, params StageRow[] rows)
+    {
+        var block = new LedgerBlock
+        {
+            File = "_ledger.md",
+            Heading = $"{local:s} - {taskId} - close",
+            LocalTime = local,
+            TaskId = taskId,
+            Kind = "close",
+            Repo = "Api",
+            Status = "Verified",
+            Branch = branch,
+        };
+
+        block.Stages.AddRange(rows);
+        return block;
     }
 }

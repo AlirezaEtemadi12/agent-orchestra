@@ -1,0 +1,41 @@
+{
+  "id": "T-DEMO-011",
+  "repo": "demo-repo",
+  "task": "Plan 0110: the real shape",
+  "status": "Verified",
+  "createdAt": "2026-11-18T09:00:00",
+  "updatedAt": "2026-11-18T10:30:00",
+  "round": 2,
+  "branch": "plan-0110-real-shape",
+  "plan": { "version": 2, "number": "0110", "title": "The real shape" },
+  "history": [
+    { "at": "2026-11-18T09:01:00", "event": "plan", "data": { "round": 1 } },
+    { "at": "2026-11-18T09:05:00", "event": "review", "data": { "round": 1, "model": "opencode:opencode-go/demo-reviewer", "verdict": "FINDINGS", "blockers": 1, "should": 2, "nits": 3 } },
+    { "at": "2026-11-18T09:11:00", "event": "plan", "data": { "round": 2 } },
+    { "at": "2026-11-18T09:15:00", "event": "review", "data": { "round": 2, "model": "opencode:opencode-go/demo-reviewer", "verdict": "PASS", "blockers": 0, "should": 0, "nits": 1 } },
+    { "at": "2026-11-18T09:20:00", "event": "approve", "data": { "version": 2 } },
+    { "at": "2026-11-18T09:40:00", "event": "implement", "data": { "phase": "1", "model": "opencode:opencode-go/demo-coder", "verdict": "PASS", "violations": 0 } },
+    { "at": "2026-11-18T10:00:00", "event": "verify", "data": { "model": "PASS", "verdict": "PASS", "modelVerdict": "PASS" } },
+    { "at": "2026-11-18T10:10:00", "event": "close-by-hand", "data": { "from": "Verified" } }
+  ],
+  "phases": [
+    {
+      "phase": "1",
+      "adapter": "opencode",
+      "model": "opencode:opencode-go/demo-coder",
+      "verdict": "PASS",
+      "changed": [ "src/one.cs", "src/two.cs", "src/three.cs" ],
+      "outsidePlan": [ "src/elsewhere.cs" ],
+      "violations": [],
+      "at": "2026-11-18T09:40:00"
+    }
+  ],
+  "verify": {
+    "adapter": "opencode",
+    "model": "opencode-go/demo-checker",
+    "modelVerdict": "PASS",
+    "verdict": "PASS",
+    "gates": "green",
+    "at": "2026-11-18T10:00:00"
+  }
+}

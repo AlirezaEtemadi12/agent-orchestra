@@ -34,11 +34,22 @@ internal static class JsonFields
         return value is { ValueKind: JsonValueKind.String } ? value.Value.GetString() : null;
     }
 
+    /// <summary>Plan 0021 D6/D13: a list counts as its length, and the engine's textual phase ("1") reads as
+    /// a number; anything else stays null.</summary>
     public static int? Number(JsonElement? value)
     {
-        return value is { ValueKind: JsonValueKind.Number } && value.Value.TryGetInt32(out var number)
-            ? number
-            : null;
+        if (value is not { } element)
+        {
+            return null;
+        }
+
+        return element.ValueKind switch
+        {
+            JsonValueKind.Array => element.GetArrayLength(),
+            JsonValueKind.Number when element.TryGetInt32(out var number) => number,
+            JsonValueKind.String when int.TryParse(element.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) => parsed,
+            _ => null,
+        };
     }
 
     public static bool? Flag(JsonElement? value)
@@ -80,7 +91,8 @@ internal static class JsonFields
             || text.LastIndexOf('-') > 10;
     }
 
-    public static StageKind Stage(string? name)
+    /// <summary>Plan 0021 D3: a name that is no stage (plan, approve, close-by-hand, …) makes no row.</summary>
+    public static StageKind? Stage(string? name)
     {
         return name?.Replace("-", string.Empty, StringComparison.Ordinal) switch
         {
@@ -88,7 +100,7 @@ internal static class JsonFields
             "readback" => StageKind.ReadBack,
             "implement" or "phase" => StageKind.Implement,
             "verify" => StageKind.Verify,
-            _ => StageKind.Implement,
+            _ => null,
         };
     }
 }

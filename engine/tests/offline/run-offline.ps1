@@ -711,6 +711,23 @@ try {
         ($r.Code -eq 0 -and $s.status -eq 'Verified' -and $s.verify.verdict -eq 'PASS' -and $s.verify.gates -eq 'green') `
         ("status=$($s.status) verdict=$($s.verify.verdict) gates=$($s.verify.gates)")
 
+    # Plan 0021 T-H1/T-H2: the history entries the dashboard reads name the model, and the phase is a JSON
+    # number - the import can then tell the stage, the phase and the model instead of guessing.
+    $hImpl = @($s.history | Where-Object { $_.event -eq 'implement' } | Select-Object -Last 1)
+    $hImplModel = if ($hImpl.Count) { [string]$hImpl[0].data.model } else { 'none' }
+    $hImplPhase = if ($hImpl.Count) { [string]$hImpl[0].data.phase } else { 'none' }
+    $hImplPhaseType = if ($hImpl.Count) { $hImpl[0].data.phase.GetType().Name } else { 'none' }
+    Check 'T-H1' 'implement history carries the model and an integer phase' `
+        ($hImpl.Count -eq 1 -and $hImplModel -eq [string]$s.implement.model -and $hImpl[0].data.phase -is [int] -and $hImpl[0].data.phase -eq 1 -and $s.implement.phase -is [int] -and $s.implement.phase -eq 1) `
+        ("model=$hImplModel state=$($s.implement.model) phase=$hImplPhase/$hImplPhaseType state=$($s.implement.phase)/$($s.implement.phase.GetType().Name)")
+
+    $hVerify = @($s.history | Where-Object { $_.event -eq 'verify' } | Select-Object -Last 1)
+    $hVerifyModel = if ($hVerify.Count) { [string]$hVerify[0].data.model } else { 'none' }
+    $wantVerifyModel = "$($s.verify.adapter):$($s.verify.model)"
+    Check 'T-H2' 'verify history names the verifier model, not the verdict' `
+        ($hVerify.Count -eq 1 -and $hVerifyModel -eq $wantVerifyModel -and $hVerifyModel -ne 'PASS' -and $hVerifyModel -ne 'FAIL') `
+        ("model=$hVerifyModel want=$wantVerifyModel")
+
     $r = Run-Orch -Ws $ws -Argv @('implement', 'T-P1-001', '2')
     $s = Get-State $ws 'T-P1-001'
     $cur2 = Get-GitText (Join-Path $ws 'Ui') @('branch', '--show-current')

@@ -2,6 +2,7 @@ using Orchestra.Api.Modules.Events;
 using Orchestra.Api.Modules.Import.Archive;
 using Orchestra.Api.Modules.Import.Ledger;
 using Orchestra.Api.Modules.Import.Tasks;
+using Orchestra.Api.Modules.Runs;
 using Orchestra.Api.Modules.Runs.Entities;
 
 namespace Orchestra.Api.Modules.Import;
@@ -19,12 +20,18 @@ public static class RunAssembler
     {
         var runs = BuildLedgerRuns(projectId, blocks, clock);
 
-        // The rows task.json carries, so an event can replace exactly its own round and no final row.
-        var fromTask = new HashSet<StageResultEntity>();
+        // Plan 0021 D7: the rows an event made, with its (At, Seq), so the fold can order them.
+        var fromEvents = new Dictionary<StageResultEntity, (DateTime At, long Seq)>();
 
-        MergeLiveRuns(runs, projectId, liveTasks, clock, fromTask);
-        MergeArchives(runs, projectId, archives, clock, fromTask);
-        MergeEvents(runs, projectId, events, fromTask);
+        MergeLiveRuns(runs, projectId, liveTasks);
+        MergeArchives(runs, projectId, archives);
+        MergeEvents(runs, projectId, events, fromEvents);
+
+        foreach (var run in runs)
+        {
+            Fold(run, fromEvents);
+            SettleClosedStatus(run);
+        }
 
         NumberRunKeys(runs);
 
@@ -162,9 +169,7 @@ public static class RunAssembler
     private static void MergeLiveRuns(
         List<RunEntity> runs,
         string projectId,
-        IReadOnlyList<TaskSnapshot> liveTasks,
-        SourceClock clock,
-        HashSet<StageResultEntity> fromTask)
+        IReadOnlyList<TaskSnapshot> liveTasks)
     {
         foreach (var task in liveTasks)
         {
@@ -216,16 +221,14 @@ public static class RunAssembler
             target.PlanNumber ??= number;
             target.PlanTitle ??= title;
 
-            AddTaskStages(target, task, clock, fromTask);
+            AddTaskStages(target, task);
         }
     }
 
     private static void MergeArchives(
         List<RunEntity> runs,
         string projectId,
-        IReadOnlyList<ArchiveSnapshot> archives,
-        SourceClock clock,
-        HashSet<StageResultEntity> fromTask)
+        IReadOnlyList<ArchiveSnapshot> archives)
     {
         foreach (var archive in archives)
         {
@@ -269,7 +272,7 @@ public static class RunAssembler
             target.PlanNumber ??= number;
             target.PlanTitle ??= title;
 
-            AddTaskStages(target, archive.Task, clock, fromTask);
+            AddTaskStages(target, archive.Task);
 
             foreach (var text in archive.Texts)
             {
@@ -286,7 +289,7 @@ public static class RunAssembler
         List<RunEntity> runs,
         string projectId,
         IReadOnlyList<RunEventEntity> events,
-        HashSet<StageResultEntity> fromTask)
+        Dictionary<StageResultEntity, (DateTime At, long Seq)> fromEvents)
     {
         var ordered = events
             .OrderBy(item => item.At)
@@ -320,7 +323,7 @@ public static class RunAssembler
 
             foreach (var item in group)
             {
-                ApplyEvent(run, item, fromTask);
+                ApplyEvent(run, item, fromEvents);
             }
 
             var (number, title) = PlanName.From(run.Task, run.Branch, run.TaskId);
@@ -330,7 +333,10 @@ public static class RunAssembler
         }
     }
 
-    private static void ApplyEvent(RunEntity run, RunEventEntity item, HashSet<StageResultEntity> fromTask)
+    private static void ApplyEvent(
+        RunEntity run,
+        RunEventEntity item,
+        Dictionary<StageResultEntity, (DateTime At, long Seq)> fromEvents)
     {
         var data = EventData.Read(item.DataJson);
         var previous = run.UpdatedAt;
@@ -365,7 +371,7 @@ public static class RunAssembler
                 break;
 
             case EventKinds.History:
-                AddEventStage(run, item, data, fromTask);
+                AddEventStage(run, item, data, fromEvents);
                 break;
 
             case EventKinds.RunClosed:
@@ -378,7 +384,7 @@ public static class RunAssembler
         RunEntity run,
         RunEventEntity item,
         EventData data,
-        HashSet<StageResultEntity> fromTask)
+        Dictionary<StageResultEntity, (DateTime At, long Seq)> fromEvents)
     {
         var stage = data.Text("event") switch
         {
@@ -397,25 +403,21 @@ public static class RunAssembler
         var round = data.Int("round");
         var phase = data.Int("phase");
 
-        // The event carries the counts task.json only summarises, so it replaces that row — and only a
-        // row task.json gave us: the ledger's final rows are never touched.
-        run.Stages.RemoveAll(row =>
-            fromTask.Contains(row)
-            && row.Stage == stage
-            && row.Round == round
-            && row.Phase == phase);
-
+        // Plan 0021 D5: an old verify event carried the verdict in `model`; a verdict word is no model.
         var (adapter, model) = ModelName.Split(data.Text("model"));
+        var hasModel = model.Length > 0 && !ModelName.IsVerdictWord(model);
 
-        run.Stages.Add(new StageResultEntity
+        // Plan 0021 D7: the event's row is kept and folds with its file row later, so the file's model
+        // survives; no row is removed here.
+        var row = new StageResultEntity
         {
             Id = Guid.NewGuid(),
             RunId = run.Id,
             Stage = stage.Value,
             Round = round,
             Phase = phase,
-            Adapter = adapter,
-            Model = model.Length == 0 ? null : model,
+            Adapter = hasModel ? adapter : null,
+            Model = hasModel ? model : null,
             Verdict = data.Text("verdict"),
             Blockers = data.Int("blockers"),
             Should = data.Int("should"),
@@ -427,7 +429,10 @@ public static class RunAssembler
             ModelVerdict = data.Text("modelVerdict"),
             IsFinal = false,
             At = item.At,
-        });
+        };
+
+        run.Stages.Add(row);
+        fromEvents[row] = (item.At, item.Seq);
 
         if (stage == StageKind.Review
             && round is { } reviewed
@@ -437,44 +442,46 @@ public static class RunAssembler
         }
     }
 
-    private static void AddTaskStages(
-        RunEntity run,
-        TaskSnapshot task,
-        SourceClock clock,
-        HashSet<StageResultEntity> fromTask)
+    private static void AddTaskStages(RunEntity run, TaskSnapshot task)
     {
         var lastPerStage = task.History
             .GroupBy(row => row.Stage)
             .ToDictionary(group => group.Key, group => group.Last());
 
+        // Plan 0021 D14: the phases record is that phase's outcome - its model and file counts - so the
+        // matching history row adds nothing.
+        var namedPhases = task.Phases
+            .Where(phase => phase.Phase is not null)
+            .Select(phase => phase.Phase!.Value)
+            .ToHashSet();
+
         foreach (var row in task.History)
         {
+            if (row.Stage == StageKind.Implement && row.Phase is { } named && namedPhases.Contains(named))
+            {
+                continue;
+            }
+
             if (HasRow(run, row.Stage, row.Phase, row.Round))
             {
                 continue;
             }
 
-            Add(run, ToEntity(run, row, clock, isFinal: ReferenceEquals(lastPerStage[row.Stage], row)), fromTask);
+            run.Stages.Add(ToEntity(run, row, isFinal: ReferenceEquals(lastPerStage[row.Stage], row)));
         }
 
         foreach (var phase in task.Phases)
         {
             if (!HasRow(run, StageKind.Implement, phase.Phase, null))
             {
-                Add(run, ToEntity(run, phase, clock, isFinal: true), fromTask);
+                run.Stages.Add(ToEntity(run, phase, isFinal: true));
             }
         }
 
         if (task.Verify is not null && !HasRow(run, StageKind.Verify, null, null))
         {
-            Add(run, ToEntity(run, task.Verify, clock, isFinal: true), fromTask);
+            run.Stages.Add(ToEntity(run, task.Verify, isFinal: true));
         }
-    }
-
-    private static void Add(RunEntity run, StageResultEntity stage, HashSet<StageResultEntity> fromTask)
-    {
-        run.Stages.Add(stage);
-        fromTask.Add(stage);
     }
 
     private static bool HasRow(RunEntity run, StageKind stage, int? phase, int? round)
@@ -485,8 +492,11 @@ public static class RunAssembler
             && (phase is null || row.Phase == phase));
     }
 
-    private static StageResultEntity ToEntity(RunEntity run, StageSnapshot stage, SourceClock clock, bool isFinal)
+    private static StageResultEntity ToEntity(RunEntity run, StageSnapshot stage, bool isFinal)
     {
+        // Plan 0021 D5: no stored row carries Model == "".
+        var hasModel = !string.IsNullOrEmpty(stage.Model);
+
         return new StageResultEntity
         {
             Id = Guid.NewGuid(),
@@ -494,8 +504,8 @@ public static class RunAssembler
             Stage = stage.Stage,
             Round = stage.Round,
             Phase = stage.Phase,
-            Adapter = stage.Adapter,
-            Model = stage.Model,
+            Adapter = hasModel ? stage.Adapter : null,
+            Model = hasModel ? stage.Model : null,
             Verdict = stage.Verdict,
             Blockers = stage.Blockers,
             Should = stage.Should,
@@ -507,8 +517,92 @@ public static class RunAssembler
             GatesNote = stage.GatesNote,
             ModelVerdict = stage.ModelVerdict,
             IsFinal = isFinal,
-            At = stage.At is null ? null : clock.ToUtc(DateTime.SpecifyKind(stage.At.Value, DateTimeKind.Unspecified)),
+            // Plan 0021 D4: the reader already returns UTC; converting again shifted every row.
+            At = stage.At is null ? null : DateTime.SpecifyKind(stage.At.Value, DateTimeKind.Utc),
         };
+    }
+
+    /// <summary>Plan 0021 D7: one row per attempt. In each (stage, round, phase) group that has an event
+    /// row, the file rows fold into the last event row (the event's time stays, its gaps are filled from
+    /// the newest file row first) and are removed; earlier event rows stay as history. A group with no
+    /// event row keeps the time its file gave.</summary>
+    private static void Fold(
+        RunEntity run,
+        Dictionary<StageResultEntity, (DateTime At, long Seq)> fromEvents)
+    {
+        if (fromEvents.Count == 0)
+        {
+            return;
+        }
+
+        var folded = new List<StageResultEntity>();
+
+        foreach (var group in run.Stages.GroupBy(row => (row.Stage, row.Round, row.Phase)))
+        {
+            var events = group
+                .Where(fromEvents.ContainsKey)
+                .OrderBy(row => fromEvents[row].At)
+                .ThenBy(row => fromEvents[row].Seq)
+                .ToList();
+
+            if (events.Count == 0)
+            {
+                folded.AddRange(group);
+                continue;
+            }
+
+            var target = events[^1];
+            var files = group
+                .Where(row => !fromEvents.ContainsKey(row))
+                .OrderByDescending(row => row.At ?? DateTime.MinValue)
+                .ToList();
+
+            if (files.Exists(row => row.IsFinal))
+            {
+                target.IsFinal = true;
+            }
+
+            foreach (var file in files)
+            {
+                Fill(target, file);
+            }
+
+            folded.AddRange(events);
+        }
+
+        run.Stages.Clear();
+        run.Stages.AddRange(folded);
+    }
+
+    /// <summary>Gives the target every field it lacks; an empty text counts as missing.</summary>
+    private static void Fill(StageResultEntity target, StageResultEntity source)
+    {
+        target.Adapter = Missing(target.Adapter) ? source.Adapter : target.Adapter;
+        target.Model = Missing(target.Model) ? source.Model : target.Model;
+        target.Verdict = Missing(target.Verdict) ? source.Verdict : target.Verdict;
+        target.Blockers ??= source.Blockers;
+        target.Should ??= source.Should;
+        target.Nits ??= source.Nits;
+        target.Changed ??= source.Changed;
+        target.OutsidePlan ??= source.OutsidePlan;
+        target.Violations ??= source.Violations;
+        target.GatesGreen ??= source.GatesGreen;
+        target.GatesNote = Missing(target.GatesNote) ? source.GatesNote : target.GatesNote;
+        target.ModelVerdict = Missing(target.ModelVerdict) ? source.ModelVerdict : target.ModelVerdict;
+    }
+
+    private static bool Missing(string? text)
+    {
+        return string.IsNullOrEmpty(text);
+    }
+
+    /// <summary>Plan 0021 D10: a run that closed while its status still read open says Closed.</summary>
+    private static void SettleClosedStatus(RunEntity run)
+    {
+        if (run.ClosedAt is not null && RunStatus.IsOpen(run.Status))
+        {
+            run.Status = RunStatus.Closed;
+        }
     }
 
     private static void NumberRunKeys(List<RunEntity> runs)
