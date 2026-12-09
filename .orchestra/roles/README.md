@@ -29,3 +29,6 @@ Checks the diff against the plan: the manifest, the decisions, the gate output a
 Reports every file outside the plan and every test the plan promised but the diff does not contain.
 A test or style file beside a listed file is not outside the plan; the report names it.
 Read-only: it reports FAIL, it never fixes.
+
+Using these roles without the orchestrator (another project, another tool): [`STANDALONE.md`](STANDALONE.md) is a
+self-contained setup brief for an agent.
