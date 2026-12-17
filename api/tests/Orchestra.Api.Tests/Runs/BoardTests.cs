@@ -1,4 +1,5 @@
 using Orchestra.Api.Modules.Events;
+using Orchestra.Api.Modules.Runs.Entities;
 using Orchestra.Api.Modules.Runs.Features.Board;
 
 namespace Orchestra.Api.Tests.Runs;
@@ -338,6 +339,40 @@ public sealed class BoardTests : IDisposable
         card.Queued.Should().BeFalse();
         card.HopElapsedSec.Should().Be(600);
         card.TypicalSec.Should().Be(1200);
+    }
+
+    [Fact]
+    public async Task Phases_finished_while_the_app_was_closed_come_from_the_imported_run()
+    {
+        _fixture.AddProject();
+        var run = _fixture.AddRun("T-LIVE-001", "alireza/x", "Implemented", "T-LIVE-001.1", _fixture.Now.AddHours(-2));
+        _fixture.Database.StageResults.Add(new StageResultEntity
+        {
+            Id = Guid.NewGuid(),
+            RunId = run.Id,
+            Stage = StageKind.Implement,
+            Phase = 1,
+            Verdict = "PASS",
+            At = _fixture.Now.AddMinutes(-30),
+        });
+        _fixture.Database.SaveChanges();
+
+        // Older than the import, so it does not undo the pass.
+        _fixture.AddEvent(
+            EventKinds.History,
+            Data(("event", "implement"), ("phase", "1"), ("verdict", "FAIL")),
+            _fixture.Now.AddMinutes(-50));
+
+        _fixture.AddEvent(
+            EventKinds.Progress,
+            Data(("role", "implementer"), ("state", "running"), ("phase", 2), ("phases", 3)),
+            _fixture.Now.AddMinutes(-1),
+            seq: 2);
+
+        var card = (await BoardAsync()).Lanes.Running.Should().ContainSingle().Subject;
+
+        card.PhaseCount.Should().Be(3);
+        card.PhasesDone.Should().Be(1);
     }
 
     [Fact]

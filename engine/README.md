@@ -111,7 +111,7 @@ list the rule changes for project-owned files and never copies it - it is a temp
 
 The orchestrator tells [Project Orchestra](../../README.md) what it is doing — a run starting, every
 review round's counts, a status change, the latest line of a hop, a pool slot taken or released, a ledger
-block, a close. It is **fire-and-forget**: a two-second timeout, no retry, one `[report] dashboard not
+block, a close. It is **fire-and-forget**: a two-second timeout, no resend, a minute's pause after a failure, one `[report] dashboard not
 reachable` line per run, and a run behaves exactly the same with the dashboard down
 ([ADR 0002](../../.ai/decisions/0002-runner-reports-dashboard-never-commands.md)). The dashboard never
 sends anything back, so a run works the same either way.

@@ -41,7 +41,7 @@
   The token is configured or made and kept by `ReportTokenStore` in `<data>/report-token`
   ([ADR 0008](../decisions/0008-host-paths-and-own-report-token.md)). The posting side is written once,
   in `engine/lib/report.ps1`, which reads the token from the env variable or from the project's
-  `orchestrator.local.json`; it is fire-and-forget — 2 s timeout, no retry, one warning line per run — so
+  `orchestrator.local.json`; it is fire-and-forget — 2 s timeout, no resend, one warning line per run, a minute's pause after a failure — so
   a run behaves the same with the dashboard down.
 - **the window** (plan 0012) — `Orchestra.Desktop` builds the same host through `OrchestraHost.Create`,
   starts it, and shows `http://localhost:3500` in a Photino.NET window; the host's content root is the exe's
