@@ -3073,13 +3073,35 @@ try {
     $s = Get-State $ws 'T-RP-010'
     $warned = ([regex]::Matches($r.Out, '\[report\] dashboard not reachable')).Count
     # The cost of the reporter is the difference against T-RP1's run, not the run's own length (the mock
-    # agent alone takes seconds). One failed attempt, then the process stops trying (D4).
+    # agent alone takes seconds). One failed attempt, then none for a minute.
     $overhead = $secs - [double]$script:ReportBaselineSecs
     Check 'T-RP2' 'a dashboard that is down costs one warning line, under 3 s more, and changes nothing' `
         ($r.Code -eq 0 -and $s.review -and $s.review.verdict -eq 'PASS' -and $warned -eq 1 -and $overhead -lt 3) `
         ("code=$($r.Code) warnings=$warned secs=$([math]::Round($secs, 1)) baseline=$([math]::Round([double]$script:ReportBaselineSecs, 1)) overhead=$([math]::Round($overhead, 1)) review=$(if ($s.review) { $s.review.verdict } else { 'none' })")
 }
 catch { Fail-Scenario 'T-RP2' 'the reporter with the dashboard down' ("exception: " + $_.Exception.Message) }
+
+try {
+    # A child scope, so the fake Invoke-RestMethod and the reporter's state do not leak into later tests.
+    $posts = & {
+        . (Join-Path $Orch 'lib\report.ps1')
+        $script:posts = 0
+        function Invoke-RestMethod { $script:posts++; throw 'down' }
+        $ctx = [pscustomobject]@{
+            ConfigPath = ''
+            Config     = [pscustomobject]@{ report = [pscustomobject]@{ enabled = $true; url = 'http://127.0.0.1:9/api/events'; project = 'demo' } }
+        }
+        Send-OrchestraEvent -Ctx $ctx -Kind 'status' -TaskId 'T-RP-020' 6>$null
+        Send-OrchestraEvent -Ctx $ctx -Kind 'status' -TaskId 'T-RP-020' 6>$null
+        $script:posts
+        $script:ReportFailedAt = (Get-Date).AddSeconds(-61)
+        Send-OrchestraEvent -Ctx $ctx -Kind 'status' -TaskId 'T-RP-020' 6>$null
+        $script:posts
+    }
+    Check 'T-RP4' 'after a failed post nothing is sent for a minute, then the reporter tries again' `
+        ($posts[0] -eq 1 -and $posts[1] -eq 2) ("posts=$($posts -join ',')")
+}
+catch { Fail-Scenario 'T-RP4' 'the reporter retries' ("exception: " + $_.Exception.Message) }
 
 # ---------------------------------------------------------------- P: profiles (plan 0006)
 # The merge (D2), the export the engine reads (D5), the config a run records (D9) and the archive that

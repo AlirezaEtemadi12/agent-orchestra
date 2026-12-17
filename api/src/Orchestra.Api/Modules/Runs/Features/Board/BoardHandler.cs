@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Orchestra.Api.Common;
 using Orchestra.Api.Common.Errors;
@@ -51,6 +52,15 @@ public sealed class BoardHandler(
         var runs = await runsQuery.ToListAsync(cancellationToken);
         var events = await eventsQuery.ToListAsync(cancellationToken);
 
+        // An event posted while the app was closed is lost; the imported run still says which phases ended.
+        var runIds = runs.Select(run => run.Id).ToList();
+        var phaseResults = await database.StageResults
+            .AsNoTracking()
+            .Where(result => runIds.Contains(result.RunId) && result.Stage == StageKind.Implement)
+            .Where(result => result.Phase != null && result.Verdict != null)
+            .ToListAsync(cancellationToken);
+        var phasesByRun = phaseResults.ToLookup(result => result.RunId);
+
         var cards = new List<Card>();
 
         var groups = events
@@ -64,7 +74,7 @@ public sealed class BoardHandler(
             // Plan 0017 D1: the card's first row is the project's display name, never its id.
             var projectName = registry.Find(group.Key.ProjectId)?.Name ?? group.Key.ProjectId;
 
-            cards.AddRange(ToCards(group.Key.ProjectId, projectName, group.Key.TaskId, [.. group], runs, now));
+            cards.AddRange(ToCards(group.Key.ProjectId, projectName, group.Key.TaskId, [.. group], runs, phasesByRun, now));
         }
 
         var lanes = new BoardLanesDto(
@@ -94,6 +104,7 @@ public sealed class BoardHandler(
         string taskId,
         List<RunEventEntity> events,
         List<RunEntity> runs,
+        ILookup<Guid, StageResultEntity> phasesByRun,
         DateTime now)
     {
         var instances = Instances(events);
@@ -110,7 +121,7 @@ public sealed class BoardHandler(
             return [];
         }
 
-        return [.. instances.Select(instance => ToCard(projectId, projectName, taskId, instance, now))];
+        return [.. instances.Select(instance => ToCard(projectId, projectName, taskId, instance, phasesByRun, now))];
     }
 
     /// <summary>A new instance starts at every <c>run.created</c> but the first one of the current instance;
@@ -187,6 +198,7 @@ public sealed class BoardHandler(
         string projectName,
         string taskId,
         RunInstance instance,
+        ILookup<Guid, StageResultEntity> phasesByRun,
         DateTime now)
     {
         var events = instance.Events;
@@ -215,7 +227,7 @@ public sealed class BoardHandler(
         // Plan 0017 D2/D7: the plan's phase count rides every status event; a phase counts as done when its
         // newest implement history event says PASS.
         int? phaseCount = null;
-        var verdicts = new Dictionary<string, string>(StringComparer.Ordinal);
+        var verdicts = new Dictionary<string, (string Verdict, DateTime At)>(StringComparer.Ordinal);
 
         foreach (var item in events)
         {
@@ -252,6 +264,7 @@ public sealed class BoardHandler(
 
                 case EventKinds.Progress:
                     progress = data;
+                    phaseCount = data.Int("phases") ?? phaseCount;
                     break;
 
                 case EventKinds.History:
@@ -266,7 +279,7 @@ public sealed class BoardHandler(
                         && data.Text("phase") is { } phaseKey
                         && data.Text("verdict") is { } phaseVerdict)
                     {
-                        verdicts[phaseKey] = phaseVerdict;
+                        verdicts[phaseKey] = (phaseVerdict, item.At);
                     }
 
                     break;
@@ -277,6 +290,19 @@ public sealed class BoardHandler(
                     pool = data;
                     poolKind = item.Kind;
                     break;
+            }
+        }
+
+        // The newest word on a phase wins, whether an event or the import said it. A run with no row yet
+        // has no results: the lookup answers an empty group for the empty id.
+        foreach (var result in phasesByRun[run?.Id ?? Guid.Empty])
+        {
+            var key = result.Phase!.Value.ToString(CultureInfo.InvariantCulture);
+            var at = result.At ?? DateTime.MinValue;
+
+            if (!verdicts.TryGetValue(key, out var known) || known.At < at)
+            {
+                verdicts[key] = (result.Verdict!, at);
             }
         }
 
@@ -358,7 +384,7 @@ public sealed class BoardHandler(
             queued,
             phase,
             phaseCount,
-            verdicts.Count(entry => entry.Value == "PASS"),
+            verdicts.Count(entry => entry.Value.Verdict == "PASS"),
             hopElapsed,
             activity is null ? null : progress?.Child("estimate").Int("typicalSec"));
 

@@ -1,13 +1,16 @@
 # lib/report.ps1 - the dashboard's event reporter (plan 0004 §6.6).
 #
-# Fire-and-forget, by ADR 0002: a short timeout, no retry, one warning line per process, and nothing here
-# changes what a run does or returns. With the dashboard down the run is identical and only the events of
-# that time are lost - the ledger still has every run.
+# Fire-and-forget, by ADR 0002: a short timeout, no resend, one warning line per process, and nothing here
+# changes what a run does or returns. After a failed post the events of the next minute are dropped, then
+# the reporter tries again. With the dashboard down the run is identical and only the events of that time
+# are lost - the ledger still has every run.
 #
 # Nothing in this file may throw: every hook calls it, and every hook sits on a path a run takes.
 
 $script:ReportSeq = 0
 $script:ReportWarned = $false
+$script:ReportFailedAt = $null
+$script:ReportRetryAfterSec = 60
 $script:ReportProgressAt = @{}
 
 # Set once by run.ps1 after the config loads, so a hook that has no $Ctx (the progress writer, a slot that
@@ -99,9 +102,9 @@ function Send-OrchestraEvent {
     param($Ctx, [string]$Kind, $Data, $State = $null, [string]$TaskId = '', [string]$Branch = '')
 
     try {
-        # D4: no retry, and one warning line per run. A dashboard that is already down stays down for this
-        # process, so a second event costs nothing instead of another timeout.
-        if ($script:ReportWarned) { return }
+        # A dashboard that did not answer is left alone for a minute, so a closed one costs one timeout a
+        # minute, and one that is opened in the middle of a hop still hears the rest of it.
+        if ($script:ReportFailedAt -and ((Get-Date) - $script:ReportFailedAt).TotalSeconds -lt $script:ReportRetryAfterSec) { return }
         if (-not $Ctx) { $Ctx = $script:ReportCtx }
         if (-not (Test-ReportEnabled $Ctx)) { return }
 
@@ -136,6 +139,15 @@ function Send-OrchestraEvent {
             catch { }
         }
 
+        # The phase count also rides progress: a status event sent while the dashboard was closed is gone.
+        if ($Kind -eq 'progress' -and $Data) {
+            try {
+                $count = (Get-TaskState $Ctx $TaskId).phaseCount
+                if ($count) { $Data['phases'] = [int]$count }
+            }
+            catch { }
+        }
+
         $script:ReportSeq++
         $tokenEnv = [string](Get-ReportSetting $Ctx 'tokenEnv' 'ORCHESTRA_REPORT_TOKEN')
         $timeout = [double](Get-ReportSetting $Ctx 'timeoutSec' 2)
@@ -164,6 +176,7 @@ function Send-OrchestraEvent {
             -Headers $headers -TimeoutSec ([int][Math]::Ceiling($timeout)) | Out-Null
     }
     catch {
+        $script:ReportFailedAt = Get-Date
         if (-not $script:ReportWarned) {
             $script:ReportWarned = $true
             try { Write-Host '  [report] dashboard not reachable' -ForegroundColor DarkGray } catch { }
